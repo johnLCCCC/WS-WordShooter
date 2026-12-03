@@ -18,7 +18,7 @@ public class MenuPanel extends JPanel{
         background = loadImage("menuBG.png");
 
         //play button
-        playButton = createButton("playBTN.png", 300);
+        playButton = createButton("playBTN.png", 250);
         playButton.setBounds((GamePanel.WIDTH - playButton.getWidth()) / 2, 500,
                              playButton.getWidth(), playButton.getHeight());
         add(playButton);
@@ -37,6 +37,10 @@ public class MenuPanel extends JPanel{
 
      public JButton getPlayButton() {
         return playButton;
+    }
+
+    public JButton getSettingsButton() {
+        return settingsButton;
     }
 
     static BufferedImage loadImage(String fileName) {

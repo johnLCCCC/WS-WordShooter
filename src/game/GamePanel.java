@@ -3,14 +3,37 @@ package game;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.image.BufferedImage;
+import java.awt.event.*;
 
 public class GamePanel extends JPanel {
     public static final int WIDTH = 525;
     public static final int HEIGHT = 700;
 
     private BufferedImage background;
-    private BufferedImage plane;
+    private GameManager gameManager;
     private JButton settingsButton;
+
+    // Callback for GameFrame to handle game over
+    private GameOverCallback gameOverCallback;
+
+    public interface GameOverCallback {
+        void onGameOver();
+    }
+
+    public void setGameOverCallback(GameOverCallback callback) {
+        this.gameOverCallback = callback;
+    }
+
+    // Callback for pause
+    private PauseCallback pauseCallback;
+
+    public interface PauseCallback {
+        void onPause();
+    }
+
+    public void setPauseCallback(PauseCallback callback) {
+        this.pauseCallback = callback;
+    }
 
     public GamePanel() {
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
@@ -18,12 +41,70 @@ public class GamePanel extends JPanel {
         setLayout(null);
 
         background = MenuPanel.loadImage("gameBG.png");
-        plane = MenuPanel.loadImage("planeModel.png");
+        gameManager = new GameManager(this);
+
+        // Set game over listener
+        gameManager.setGameOverListener(() -> {
+            if (gameOverCallback != null) {
+                gameOverCallback.onGameOver();
+            }
+        });
 
         settingsButton = MenuPanel.createButton("settingBTN.png", 60);
         settingsButton.setBounds(WIDTH - settingsButton.getWidth() - 15, 15,
                                  settingsButton.getWidth(), settingsButton.getHeight());
+
+        // Settings button pauses the game
+        settingsButton.addActionListener(e -> {
+            if (!gameManager.isPaused() && !gameManager.isGameOver()) {
+                gameManager.pause();
+                if (pauseCallback != null) {
+                    pauseCallback.onPause();
+                }
+            }
+        });
         add(settingsButton);
+
+        setFocusable(true);
+        settingsButton.setFocusable(false);
+
+        addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyTyped(KeyEvent e) {
+                gameManager.onKeyTyped(e.getKeyChar());
+                repaint();
+            }
+        });
+
+        addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentShown(ComponentEvent e) {
+                requestFocusInWindow();
+                if (!gameManager.isPaused() && !gameManager.isGameOver()) {
+                    gameManager.start();
+                }
+            }
+        });
+    }
+
+    public void startGame() {
+        gameManager.start();
+    }
+
+    public void stopGame() {
+        gameManager.stop();
+    }
+
+    public void pauseGame() {
+        gameManager.pause();
+    }
+
+    public void resumeGame() {
+        gameManager.resume();
+    }
+
+    public void resetGame() {
+        gameManager.reset();
     }
 
     @Override
@@ -32,11 +113,48 @@ public class GamePanel extends JPanel {
 
         g.drawImage(background, 0, 0, WIDTH, HEIGHT, null);
 
-        int planeWidth = 90;
-        int planeHeight = plane.getHeight() * planeWidth / plane.getWidth();
-        int planeX = (WIDTH - planeHeight) / 2;
-        int planeY = HEIGHT - planeHeight - 20;
+        // Draw player
+        gameManager.getPlayer().draw(g);
 
-        g.drawImage(plane, planeX, planeY, planeWidth, planeHeight, null);
+        // Draw all enemies
+        for (Enemy enemy : gameManager.getEnemies()) {
+            enemy.draw(g);
+        }
+
+        // Draw HUD
+        drawHUD(g);
+    }
+
+    private void drawHUD(Graphics g) {
+        g.setColor(Color.WHITE);
+        g.setFont(new Font("Monospaced", Font.BOLD, 18));
+        g.drawString("Score: " + gameManager.getScore(), 15, 30);
+        g.drawString("Lives: " + gameManager.getLives(), 15, 55);
+        g.drawString("Level: " + gameManager.getLevel(), 15, 80);
+
+        if (gameManager.isGameOver()) {
+            g.setFont(new Font("Monospaced", Font.BOLD, 48));
+            String msg = "GAME OVER";
+            int msgWidth = g.getFontMetrics().stringWidth(msg);
+            g.drawString(msg, (WIDTH - msgWidth) / 2, HEIGHT / 2);
+            g.setFont(new Font("Monospaced", Font.PLAIN, 18));
+            String retry = "Press ENTER to retry";
+            int retryWidth = g.getFontMetrics().stringWidth(retry);
+            g.drawString(retry, (WIDTH - retryWidth) / 2, HEIGHT / 2 + 40);
+        } else if (gameManager.isPaused()) {
+            g.setFont(new Font("Monospaced", Font.BOLD, 48));
+            String msg = "PAUSED";
+            int msgWidth = g.getFontMetrics().stringWidth(msg);
+            g.drawString(msg, (WIDTH - msgWidth) / 2, HEIGHT / 2);
+        }
+    }
+
+    // For GameManager callback
+    public void requestFocusForGame() {
+        requestFocusInWindow();
+    }
+
+    public int getScore() {
+        return gameManager.getScore();
     }
 }
