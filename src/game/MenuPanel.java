@@ -18,21 +18,28 @@ public class MenuPanel extends JPanel{
         background = loadImage("menuBG.png");
 
         //play button
-        playButton = createButton("playBTN.png", 500);
-        playButton.setLocation((GamePanel.WIDTH - playButton.getWidth()) / 2, 500);
+        playButton = createButton("playBTN.png", 300);
+        playButton.setBounds((GamePanel.WIDTH - playButton.getWidth()) / 2, 500,
+                             playButton.getWidth(), playButton.getHeight());
         add(playButton);
 
         //settings button
         settingsButton = createButton("settingBTN.png", 60);
-        settingsButton.setLocation(GamePanel.WIDTH - settingsButton.getWidth() - 15, 15);
-        add(settingsButton);
+        settingsButton.setBounds(GamePanel.WIDTH - settingsButton.getWidth() - 15, 15,
+                                 settingsButton.getWidth(), settingsButton.getHeight());
+        add(settingsButton);   
 
+        //temporary button click effect of each buttons
         playButton.addActionListener(e -> System.out.println("Play clicked"));
         settingsButton.addActionListener(e -> System.out.println("Settings clicked"));
 
     }
 
-    private BufferedImage loadImage(String fileName) {
+     public JButton getPlayButton() {
+        return playButton;
+    }
+
+    static BufferedImage loadImage(String fileName) {
         try {
             return ImageIO.read(new File("src/assets/images/" + fileName));
         }   catch (IOException e) {
@@ -42,7 +49,7 @@ public class MenuPanel extends JPanel{
     }
 
     // Makes a button that shows only the image
-    private JButton createButton(String fileName, int width) {
+    static JButton createButton(String fileName, int width) {
         BufferedImage image = loadImage(fileName);
 
          // Keep the image's shape so it doesn't look stretched
@@ -50,7 +57,7 @@ public class MenuPanel extends JPanel{
         Image scaled = image.getScaledInstance(width, height, Image.SCALE_SMOOTH);
 
         JButton button = new JButton(new ImageIcon(scaled));
-        button.setSize(width, height);
+        button.setBounds(0, 0, width, height);
         button.setBorderPainted(false);
         button.setContentAreaFilled(false);
         button.setFocusPainted(false);

@@ -1,6 +1,7 @@
 package game;
 
 import javax.swing.*;
+import java.awt.*;
 
 public class GameFrame extends JFrame{
 
@@ -9,9 +10,20 @@ public class GameFrame extends JFrame{
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setResizable(false);
 
-        add(new MenuPanel());
-        pack();
+        //card layout that holds the screen
+        CardLayout cards = new CardLayout();
+        JPanel screens = new JPanel(cards);
 
+        MenuPanel menu = new MenuPanel();
+        GamePanel game = new GamePanel();
+
+        screens.add(menu, "MENU");
+        screens.add(game,"GAME");
+
+        menu.getPlayButton().addActionListener(e -> cards.show(screens, "GAME"));
+
+        add(screens);
+        pack();
         setLocationRelativeTo(null);
         setVisible(true);
     }
