@@ -3,24 +3,65 @@ package game;
 import java.awt.*;
 import javax.swing.*;
 import java.io.*;
-import java.awt.image.*;
+import java.awt.image.BufferedImage;
 import javax.imageio.ImageIO;
 
 public class MenuPanel extends JPanel{
     private BufferedImage background;
+    private JButton playButton;
+    private JButton settingsButton;
 
     public MenuPanel() {
         setPreferredSize(new Dimension(GamePanel.WIDTH, GamePanel.HEIGHT));
-        
+        setLayout(null); //custom button placements
+
+        background = loadImage("menuBG.png");
+
+        //play button
+        playButton = createButton("playBTN.png", 500);
+        playButton.setLocation((GamePanel.WIDTH - playButton.getWidth()) / 2, 500);
+        add(playButton);
+
+        //settings button
+        settingsButton = createButton("settingBTN.png", 60);
+        settingsButton.setLocation(GamePanel.WIDTH - settingsButton.getWidth() - 15, 15);
+        add(settingsButton);
+
+        playButton.addActionListener(e -> System.out.println("Play clicked"));
+        settingsButton.addActionListener(e -> System.out.println("Settings clicked"));
+
+    }
+
+    private BufferedImage loadImage(String fileName) {
         try {
-            background = ImageIO.read(new File("src/assets/images/menuBG.png"));
+            return ImageIO.read(new File("src/assets/images/" + fileName));
         }   catch (IOException e) {
-                System.out.println("Could Not load menuBG.png: " + e.getMessage());
+                System.out.println("Could Not load "+ fileName + e.getMessage());
+                return null;
         }
     }
+
+    // Makes a button that shows only the image
+    private JButton createButton(String fileName, int width) {
+        BufferedImage image = loadImage(fileName);
+
+         // Keep the image's shape so it doesn't look stretched
+        int height = image.getHeight() * width / image.getWidth();
+        Image scaled = image.getScaledInstance(width, height, Image.SCALE_SMOOTH);
+
+        JButton button = new JButton(new ImageIcon(scaled));
+        button.setSize(width, height);
+        button.setBorderPainted(false);
+        button.setContentAreaFilled(false);
+        button.setFocusPainted(false);
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        return button;
+    }
+
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
-        g.drawImage(background, 0, 0 , getWidth(), getHeight(), null);
+        g.drawImage(background, 0, 0, getWidth(), getHeight(), null);
     }
+      
 }
