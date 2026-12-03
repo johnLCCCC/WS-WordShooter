@@ -2,11 +2,15 @@ package game;
 
 import java.awt.*;
 
-public class Enemy {
-    private String word;
-    private int x, y;
-    private int speed = 1;
-    private int typed = 0;
+public abstract class Enemy {
+    protected String word;
+    protected int x, y;
+    protected int typed = 0;
+    protected double swayOffset = 0;
+    protected double swayDirection = 1;
+
+    // Cache font to avoid creating new object every frame
+    private static final Font ENEMY_FONT = new Font("Monospaced", Font.BOLD, 22);
 
     public Enemy(String word, int x) {
         this.word = word;
@@ -14,36 +18,68 @@ public class Enemy {
         this.y = 0;
     }
 
-    public void move() {
-        y += speed;
+    // Template method - subclasses define speed
+    public final void move() {
+        y += getSpeed();
+        // Sway behavior for HUSH - override in subclass if needed
+        updateSway();
     }
 
-    public void draw(Graphics g) {
+    // Sway logic - base does nothing, HUSH overrides
+    protected void updateSway() {
+        // Base implementation: no sway
+    }
+
+    // Template method - subclasses define word
+    public final void draw(Graphics g) {
+        draw(g, false);
+    }
+
+    public final void draw(Graphics g, boolean isActive) {
         if (isDestroyed()) return;
-        g.setColor(Color.WHITE);
-        g.setFont(new Font("Monospaced", Font.BOLD, 22));
-        g.drawString(word.substring(typed), x, y);
+
+        g.setFont(ENEMY_FONT);
+        FontMetrics fm = g.getFontMetrics();
+
+        // Draw typed portion in enemy's color
+        if (typed > 0) {
+            g.setColor(getColor());
+            g.drawString(word.substring(0, typed), x, y);
+        }
+
+        // Draw remaining portion in white
+        if (typed < word.length()) {
+            g.setColor(Color.WHITE);
+            int typedWidth = (typed > 0) ? fm.stringWidth(word.substring(0, typed)) : 0;
+            g.drawString(word.substring(typed), x + typedWidth, y);
+        }
+
+        // Active target highlight: enemy's color underline
+        if (isActive) {
+            g.setColor(getColor());
+            int fullWidth = fm.stringWidth(word);
+            g.drawLine(x, y + 3, x + fullWidth, y + 3);
+        }
     }
 
-    public int getY() {
-        return y;
-    }
-
-    public int getX() {
-        return x;
-    }
-
-    public void type(char c) {
+    public final void type(char c) {
         if (typed < word.length() && word.charAt(typed) == c) {
             typed++;
         }
     }
 
-    public boolean isDestroyed() {
+    public final boolean isDestroyed() {
         return typed == word.length();
     }
 
-    public String getWord() {
-        return word;
-    }
+    public final int getY() { return y; }
+    public final int getX() { return x; }
+    public final String getWord() { return word; }
+    public final int getTypedCount() { return typed; }
+
+    // Abstract methods - subclasses MUST implement
+    protected abstract double getSpeed();
+    protected abstract Color getColor();
+    protected abstract int getScorePerLetter();
+    protected abstract String[] getWordPool();
 }

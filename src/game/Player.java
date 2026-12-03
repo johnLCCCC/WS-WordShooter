@@ -18,4 +18,9 @@ public class Player {
     public void draw(Graphics g) {
         g.drawImage(image, x, y, width, height, null);
     }
+
+    // Center of plane (where laser originates)
+    public int getCenterX() { return x + width / 2; }
+    public int getCenterY() { return y + height / 2; }
+    public int getTopY() { return y; }
 }

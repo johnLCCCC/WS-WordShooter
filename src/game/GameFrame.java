@@ -2,7 +2,7 @@ package game;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.KeyAdapter;
+import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 
 public class GameFrame extends JFrame {
@@ -13,11 +13,17 @@ public class GameFrame extends JFrame {
     private GamePanel gamePanel;
     private PausePanel pausePanel;
     private GameOverPanel gameOverPanel;
+    private HighScoreManager highScoreManager;
 
     public GameFrame() {
         setTitle("WS - WordShooter");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setResizable(false);
+
+        // High score manager (background thread for I/O)
+        highScoreManager = new HighScoreManager();
+        // Load high score on startup
+        highScoreManager.loadAsync(score -> menuPanel.setHighScore(score));
 
         // Card layout that holds the screens
         cards = new CardLayout();
@@ -69,29 +75,53 @@ public class GameFrame extends JFrame {
             showMenu();
         });
 
-        // ===== GLOBAL KEY LISTENER (ESC to pause/resume) =====
-        addKeyListener(new KeyAdapter() {
+        // ===== KEY BINDINGS (works regardless of focus) =====
+        setupKeyBindings();
+
+        // Clean shutdown of background thread
+        addWindowListener(new java.awt.event.WindowAdapter() {
             @Override
-            public void keyPressed(KeyEvent e) {
-                if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
-                    if (isShowing("GAME")) {
-                        pauseGame();
-                    } else if (isShowing("PAUSE")) {
-                        resumeGame();
-                    }
-                } else if (e.getKeyCode() == KeyEvent.VK_ENTER) {
-                    if (isShowing("GAME_OVER")) {
-                        retryGame();
-                    }
-                }
+            public void windowClosing(java.awt.event.WindowEvent e) {
+                highScoreManager.shutdown();
             }
         });
-        setFocusable(true);
 
         add(screens);
         pack();
         setLocationRelativeTo(null);
         setVisible(true);
+    }
+
+    private void setupKeyBindings() {
+        // Use root pane's input map with WHEN_IN_FOCUSED_WINDOW
+        // so keys work regardless of which component has focus
+        JRootPane rootPane = getRootPane();
+        InputMap inputMap = rootPane.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+        ActionMap actionMap = rootPane.getActionMap();
+
+        // ESC - toggle pause in GAME, resume in PAUSE
+        inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "togglePause");
+        actionMap.put("togglePause", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (isShowing("GAME")) {
+                    pauseGame();
+                } else if (isShowing("PAUSE")) {
+                    resumeGame();
+                }
+            }
+        });
+
+        // ENTER - retry from GAME_OVER
+        inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "retryGame");
+        actionMap.put("retryGame", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (isShowing("GAME_OVER")) {
+                    retryGame();
+                }
+            }
+        });
     }
 
     private String currentCard = "MENU";
@@ -127,7 +157,14 @@ public class GameFrame extends JFrame {
 
     private void showGameOver() {
         gamePanel.stopGame();
-        gameOverPanel.setFinalScore(gamePanel.getScore());
+        int finalScore = gamePanel.getScore();
+        gameOverPanel.setFinalScore(finalScore);
+
+        // Save high score async (background thread)
+        highScoreManager.saveAsync(finalScore);
+        // Reload and update menu
+        highScoreManager.loadAsync(score -> menuPanel.setHighScore(score));
+
         showCard("GAME_OVER");
         gameOverPanel.requestFocusInWindow();
     }
@@ -150,6 +187,7 @@ public class GameFrame extends JFrame {
         if (isShowing("GAME_OVER")) {
             gamePanel.resetGame();
             showCard("GAME");
+            gamePanel.startGame();
             gamePanel.requestFocusForGame();
         }
     }

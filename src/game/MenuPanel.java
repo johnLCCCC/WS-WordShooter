@@ -10,6 +10,8 @@ public class MenuPanel extends JPanel{
     private BufferedImage background;
     private JButton playButton;
     private JButton settingsButton;
+    private JLabel highScoreLabel;
+    private int highScore = 0;
 
     public MenuPanel() {
         setPreferredSize(new Dimension(GamePanel.WIDTH, GamePanel.HEIGHT));
@@ -27,12 +29,24 @@ public class MenuPanel extends JPanel{
         settingsButton = createButton("settingBTN.png", 60);
         settingsButton.setBounds(GamePanel.WIDTH - settingsButton.getWidth() - 15, 15,
                                  settingsButton.getWidth(), settingsButton.getHeight());
-        add(settingsButton);   
+        add(settingsButton);
+
+        // High Score label
+        highScoreLabel = new JLabel("High Score: 0");
+        highScoreLabel.setFont(new Font("Monospaced", Font.BOLD, 24));
+        highScoreLabel.setForeground(Color.WHITE);
+        highScoreLabel.setBounds(15, 15, 300, 40);
+        add(highScoreLabel);
 
         //temporary button click effect of each buttons
         playButton.addActionListener(e -> System.out.println("Play clicked"));
         settingsButton.addActionListener(e -> System.out.println("Settings clicked"));
 
+    }
+
+    public void setHighScore(int score) {
+        this.highScore = score;
+        highScoreLabel.setText("High Score: " + score);
     }
 
      public JButton getPlayButton() {
@@ -74,5 +88,5 @@ public class MenuPanel extends JPanel{
         super.paintComponent(g);
         g.drawImage(background, 0, 0, getWidth(), getHeight(), null);
     }
-      
+
 }
