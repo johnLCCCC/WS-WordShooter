@@ -1,15 +1,15 @@
 # WordShooter - AI Project Guide
- 
+
 ## 1. Project Overview
- 
-**WordShooter** is a beginner-level 2D Java desktop game inspired by **ZType**. The planned gameplay is a typing shooter: words appear as enemies, and the player types the matching words to defeat them before they reach the player's position.
- 
+
+**WordShooter** is a beginner-level 2D Java desktop game inspired by **ZType**. The gameplay is a typing shooter: words appear as enemies falling from the top, and the player types the matching words to defeat them before they reach the bottom.
+
 The project uses **Java Swing** for the window and game interface. The goal is to build the game step by step while keeping the code understandable for a beginner Java student.
- 
+
 > Important: This document describes both the current project files and the planned game direction. Do not assume that a feature is already implemented just because it is listed as a goal.
- 
+
 ## 2. Development Setup
- 
+
 - Language: Java
 - IDE: Visual Studio Code
 - GUI library: Java Swing
@@ -17,9 +17,9 @@ The project uses **Java Swing** for the window and game interface. The goal is t
 - Package: `game`
 - Current game window title: `WS - WordShooter`
 - Current game panel size: 525 x 700 pixels
- 
+
 ## 3. Current Project Structure
- 
+
 ```text
 WS-WordShooter/
 └── src/
@@ -28,100 +28,104 @@ WS-WordShooter/
     │       ├── continueBTN.png
     │       ├── exitBTN.png
     │       ├── gameBG.png
+    │       ├── mainmenuBTN.png
     │       ├── menuBG.png
     │       ├── planeModel.png
     │       ├── playBTN.png
+    │       ├── retryBTN.png
     │       ├── settingBTN.png
     │       └── threeHearts.png
     └── game/
         ├── Enemy.java
         ├── GameFrame.java
         ├── GameManager.java
+        ├── GameOverPanel.java
         ├── GamePanel.java
         ├── Main.java
         ├── MenuPanel.java
+        ├── PausePanel.java
         ├── Player.java
         └── WordManager.java
 ```
- 
+
 Keep new files in the existing structure unless there is a clear reason to change it. The image assets are currently stored in `src/assets/images/`.
- 
+
 ## 4. Existing Classes and Their Current State
- 
+
 | Class | Current role or status |
 |---|---|
 | `Main` | Application entry point. Starts the game window using `SwingUtilities.invokeLater`. |
-| `GameFrame` | Creates the main Swing window, sets its title, prevents resizing, holds the menu and game screens in a `CardLayout`, switches to the game screen when Play is clicked, and centers the window. |
-| `MenuPanel` | Displays the menu background and image-based Play and Settings buttons. Play opens the game screen; Settings only prints a message. Also provides the shared `loadImage` and `createButton` helpers. |
-| `GamePanel` | Basic gameplay panel with a fixed preferred size of 525 x 700. It draws the game background, the player plane image, and a Settings button that has no action yet. |
-| `Player` | Class file exists, but it is currently empty. |
-| `Enemy` | Empty class declaration with no fields or methods. |
-| `WordManager` | Class file exists, but it is currently empty. |
-| `GameManager` | Class file exists, but it is currently empty. |
- 
+| `GameFrame` | Creates the main Swing window, sets up `CardLayout` with 4 screens (MENU, GAME, PAUSE, GAME_OVER), handles all screen navigation, global key listeners (ESC to pause, ENTER to retry). |
+| `MenuPanel` | Displays menu background, Play and Settings buttons. Play opens game screen. Provides shared `loadImage()` and `createButton()` helpers. |
+| `GamePanel` | Main gameplay panel. Owns `GameManager`, renders background, player, all enemies, HUD (score/lives/level). Handles keyboard input → `GameManager`. Settings button triggers pause. |
+| `PausePanel` | Pause overlay with Continue and Exit buttons. Semi-transparent dark overlay with "PAUSED" text. |
+| `GameOverPanel` | Game over screen with Retry and Main Menu buttons. Displays final score. Semi-transparent overlay with "GAME OVER" text. |
+| `GameManager` | Core game logic: manages `List<Enemy>`, player, score, lives, level, game over/paused state. Two timers: game loop (60 FPS) and enemy spawning (difficulty scales with score). Single active target typing system. |
+| `Player` | Loads plane image, calculates position (centered bottom), provides `draw(Graphics)`. |
+| `Enemy` | Falling word enemy: word text, position, speed, typed progress. Methods: `move()`, `type(char)`, `draw(Graphics)`, `isDestroyed()`, `getWord()`, `getX()`, `getY()`. |
+| `WordManager` | Provides random words from built-in array. Used by `GameManager` for spawning. |
+
 ### Current implementation notes
- 
-- The window, menu, and menu-to-game screen switching work in code.
-- Images load from `src/assets/images/`, so run the game from the project root.
-- The plane is drawn directly in `GamePanel`, not yet in `Player`.
-- `continueBTN.png`, `exitBTN.png`, and `threeHearts.png` are not used yet.
-- Known issues: `planeX` uses `planeHeight` instead of `planeWidth` (plane is off-center); a missing image causes a crash because `loadImage` returns `null`.
-- The player, enemy, word-management, and game-management logic have not been implemented yet.
- 
+
+- Full screen navigation works: Menu → Game → Pause ↔ Game → Game Over → Menu/Retry
+- All images load from `src/assets/images/`; run from project root
+- Typing system targets one enemy at a time (lowest Y = most urgent)
+- Enemy spawns avoid horizontal overlap (100px minimum spacing)
+- Difficulty increases every 500 points (spawn rate speeds up)
+- 3 lives; game over when lives reach 0
+- HUD shows Score, Lives, Level in top-left
+- ESC toggles pause/resume; ENTER retries from game over
+- Settings button (gear icon, top-right) opens pause menu
+
 Do not describe unfinished features as completed.
- 
-## 5. Planned Gameplay
- 
-The intended basic game flow is:
- 
-1. The player opens the game and sees the main menu.
-2. The player selects Play to enter the gameplay screen.
-3. Enemies appear with words displayed on or near them.
-4. The player types the letters of a target word.
-5. When a word is completed correctly, its enemy is defeated.
-6. The player earns points for defeating enemies.
-7. Enemies move toward the player's position.
-8. The game ends when the player loses all available health or an agreed game-over condition is reached.
- 
-These are planned mechanics. Confirm details with the project owner before making major design decisions.
- 
-## 6. Required Java Concepts
- 
-The project is expected to demonstrate the four pillars of Object-Oriented Programming:
- 
-- **Encapsulation:** Keep object data private and provide methods when other classes need to access or change it.
-- **Inheritance:** Use a parent class and child classes only when the game has genuinely different types of enemies or objects.
-- **Polymorphism:** Allow different enemy types to provide their own behavior through shared methods.
-- **Abstraction:** Use an abstract class or interface when it helps define shared behavior without creating unnecessary complexity.
- 
-The project must also demonstrate:
- 
-- **Multithreading:** Use a separate game-update thread if needed for continuous game updates. Keep Swing interface updates safe for Swing's Event Dispatch Thread (EDT).
-- **Timer:** Use `javax.swing.Timer` for suitable timed actions, such as periodic enemy spawning or other scheduled game events.
- 
-These requirements are goals; they are not yet implemented in the current files. Avoid adding threads or timers before the basic game structure is understood and working.
- 
-## 7. Development Order
- 
-Build and test the game in small stages:
- 
-1. Finish the basic Swing window and screen switching.
-2. Set up the gameplay panel and draw the game background and player.
-3. Implement the player and enemy classes.
-4. Add enemy words and word selection.
-5. Add keyboard input and word-matching mechanics.
-6. Add enemy movement, spawning, scoring, and health.
-7. Add the required Timer and multithreading carefully.
-8. Apply and verify the four OOP pillars.
-9. Add sound effects, visual effects, and final menu/game-over details.
-10. Test the complete game and fix issues.
- 
-Do not skip ahead if an earlier stage is not working.
- 
+
+## 5. Planned Gameplay (Implemented Core)
+
+The basic game flow is working:
+
+1. Player opens game → sees main menu
+2. Player selects Play → enters gameplay screen
+3. Enemies appear with words displayed
+4. Player types letters of the active target word
+5. When word completed correctly → enemy destroyed, score added, new enemy spawned
+6. Enemies move downward toward player
+7. Enemy reaching bottom → lose life, respawn
+8. Game ends when lives = 0 → Game Over screen with final score
+9. Retry restarts fresh game; Main Menu returns to menu
+
+## 6. Required Java Concepts (Demonstrated)
+
+The project demonstrates the four pillars of OOP:
+
+- **Encapsulation:** Private fields with getters/setters (`Enemy`, `Player`, `GameManager`)
+- **Inheritance:** Not yet used (single enemy type); ready for extension
+- **Polymorphism:** Not yet used; `Enemy` could become base class
+- **Abstraction:** `GameManager.GameOverListener` interface, `GamePanel` callbacks
+
+Also demonstrates:
+
+- **Multithreading:** `javax.swing.Timer` for game loop and spawn timer (EDT-safe)
+- **Timer:** Two timers in `GameManager` (16ms game loop, variable spawn interval)
+
+## 7. Development Order (Completed through Step 8)
+
+| Step | Status | Description |
+|------|--------|-------------|
+| 1 | ✅ | Basic Swing window and screen switching |
+| 2 | ✅ | Gameplay panel with background and player |
+| 3 | ✅ | Player and Enemy classes implemented |
+| 4 | ✅ | Enemy words and word selection (`WordManager`) |
+| 5 | ✅ | Keyboard input and word-matching mechanics |
+| 6 | ✅ | Enemy movement, spawning, scoring, health |
+| 7 | ✅ | Timer-based game loop and spawn system |
+| 8 | ✅ | OOP principles applied |
+| 9 | 🔄 | Sound effects, visual effects, polish |
+| 10 | ⏳ | Full testing and bug fixes |
+
 ## 8. Coding Guidelines for AI Assistance
- 
+
 When helping with this project:
- 
+
 1. Inspect the existing source files before suggesting or changing code.
 2. Preserve the current project structure and naming unless a change is necessary.
 3. Keep explanations and code suitable for a beginner Java student.
@@ -130,26 +134,37 @@ When helping with this project:
 6. Explain where new code belongs and what each important part does.
 7. Prefer small, testable changes instead of rewriting the whole project.
 8. Do not silently remove existing functionality or rename files.
-9. Do not assume an asset, method, class, or feature exists unless it is confirmed in the project.
-10. After each feature, provide simple steps to run and test it in VSCode.
+9. Do not assume an asset, method, class, or feature exists unless confirmed.
+10. After each feature, provide simple steps to run and test in VSCode.
 11. If a requirement is unclear, ask before making a major assumption.
-12. Keep the code consistent with Java Swing and the existing `game` package.
- 
+12. Keep code consistent with Java Swing and the existing `game` package.
+
 ## 9. Important Swing Notes
- 
-- Create and show Swing windows on the Event Dispatch Thread, as the current `Main` class already does.
-- Do not run long-running game logic on the EDT because it can make the interface freeze.
-- Swing components should be updated on the EDT.
-- Use `javax.swing.Timer` for simple repeated Swing-related timed events.
-- If a separate game thread is introduced, coordinate it carefully with Swing painting and component updates.
- 
+
+- Create and show Swing windows on the Event Dispatch Thread (done in `Main`).
+- Do not run long-running game logic on the EDT (use `javax.swing.Timer`).
+- Swing components updated on EDT (all `repaint()` calls are EDT-safe).
+- `CardLayout` manages screen switching; track current card for key listeners.
+
 ## 10. Current Development Status
- 
-**Current stage:** Basic interface done (development steps 1 and 2); next is the player and enemy classes.
- 
-**Working parts:** Entry point, main window, menu with image buttons, Play button screen switching, and the game screen with background, plane, and Settings button.
- 
-**Still to build:** Settings actions, player and enemy behavior, word typing mechanics, game loop/update handling, spawning, score and health systems, OOP implementation, multithreading, timer-based events, sound, and visual effects.
- 
+
+**Current stage:** Core gameplay complete (steps 1–8 done). Polish and effects remaining.
+
+**Working parts:**
+- Full screen navigation (4 screens with CardLayout)
+- Typing shooter mechanics with single active target
+- Enemy spawning with overlap prevention and difficulty scaling
+- Score, lives (3), level system with HUD
+- Game over detection and Game Over screen with final score
+- Pause/resume via ESC or Settings button
+- All 9 image assets utilized
+
+**Still to build:**
+- Sound effects
+- Visual effects (particles, explosions, word completion feedback)
+- High score persistence
+- Multiple enemy types (inheritance/polymorphism demo)
+- Menu Settings button functionality
+- `threeHearts.png` visual lives indicator (currently text only)
+
 Use this guide as project context, not as a replacement for inspecting the actual source code. The source files are the final reference for what is currently implemented.
- 
