@@ -40,7 +40,7 @@ public class GameManager implements WaveManager.EnemySpawner {
 
     private Timer gameTimer;
 
-    private GamePanel view; // callback for repaint/requestFocus
+    private GamePanel view; // used to repaint the screen
 
     // Wave system
     private WaveManager waveManager;
@@ -280,10 +280,10 @@ public class GameManager implements WaveManager.EnemySpawner {
         return count;
     }
 
-    // WaveManager.WaveTransitionListener implementation
+        // Starts the fade between waves
     private void startTransitionFade() {
-    transitionFadeStartTime = System.currentTimeMillis();
-    transitionFadingOut = true;
+        transitionFadeStartTime = System.currentTimeMillis();
+        transitionFadingOut = true;
     }
 
     // Helper to get enemy word width in pixels
@@ -433,9 +433,9 @@ public class GameManager implements WaveManager.EnemySpawner {
             player.tiltRight();
         }
 
-        // Laser from center of plane (inside the model)
-        int startX = player.getCenterX();
-        int startY = player.getCenterY();
+        // Laser from Nose of plane
+        int startX = player.getNoseX();
+        int startY = player.getNoseY();
 
         // Enemy center (laser target)
         int endX = getEnemyCenterX(activeTarget);

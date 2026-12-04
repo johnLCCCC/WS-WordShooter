@@ -11,7 +11,13 @@ public class MenuPanel extends JPanel{
     private JButton playButton;
     private JButton settingsButton;
     private JLabel highScoreLabel;
-    private int highScore = 0;
+    private BufferedImage planeRight;
+    private BufferedImage planeLeft;
+    private int planeX = 0;
+    private int planeSpeed = 2;   // positive = right, negative = left
+    private int planeY = 2;
+    private int planeSpeedY = 1;   // positive = down, negative = up
+    private java.util.Random random = new java.util.Random();
 
     // Cache font to avoid creating new objects every frame
     private static final Font HIGH_SCORE_FONT = new Font("Monospaced", Font.BOLD, 24);
@@ -44,17 +50,33 @@ public class MenuPanel extends JPanel{
         // Button click sound effects
         playButton.addActionListener(e -> {
             SoundManager.getInstance().playClick();
-            System.out.println("Play clicked");
         });
         settingsButton.addActionListener(e -> {
             SoundManager.getInstance().playClick();
-            System.out.println("Settings clicked");
         });
 
+        planeRight = loadImage("planeModel_right.png");
+        planeLeft = loadImage("planeModel_left.png");
+
+        new Timer(16, e -> {
+            planeX += planeSpeed;
+            planeY += planeSpeedY;
+
+            int planeHeight = planeRight.getHeight() * 90 / planeRight.getWidth();
+
+            // Left or right edge: reverse horizontal direction
+            if (planeX <= 0 || planeX >= GamePanel.WIDTH - 90) {
+                planeSpeed = -planeSpeed;
+            }
+            // Top or bottom edge: reverse vertical direction
+            if (planeY <= 0 || planeY >= GamePanel.HEIGHT - planeHeight) {
+                planeSpeedY = -planeSpeedY;
+            }
+            repaint();
+        }).start();
     }
 
     public void setHighScore(int score) {
-        this.highScore = score;
         highScoreLabel.setText("High Score: " + score);
     }
 
@@ -129,6 +151,10 @@ public class MenuPanel extends JPanel{
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
         g.drawImage(background, 0, 0, getWidth(), getHeight(), null);
+
+        BufferedImage plane = (planeSpeed > 0) ? planeRight : planeLeft;
+        int height = plane.getHeight() * 90 / plane.getWidth();
+        g.drawImage(plane, planeX, planeY, 90, height, null);
     }
 
 }

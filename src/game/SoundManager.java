@@ -14,12 +14,12 @@ public class SoundManager {
     private int nextLaser = 0;
 
     private SoundManager() {
-        music = load("background.wav", -6);
+        music = load("background.wav", -20);
         click = load("clickBTN.wav", -3);
         destroy = load("enemyDestroy.wav", -3);
         gameOver = load("gameover.wav", -3);
         for (int i = 0; i < lasers.length; i++) {
-            lasers[i] = load("laser.wav", -3);
+            lasers[i] = load("laser.wav", -5);
         }
     }
 

@@ -36,11 +36,6 @@ public abstract class Enemy {
         // Base implementation: no sway
     }
 
-    // Template method - subclasses define word
-    public final void draw(Graphics g) {
-        draw(g, false);
-    }
-
     public final void draw(Graphics g, boolean isActive) {
         if (isDestroyed()) return;
 
@@ -145,5 +140,4 @@ public abstract class Enemy {
     protected abstract double getSpeed();
     protected abstract Color getColor();
     protected abstract int getScorePerLetter();
-    protected abstract String[] getWordPool();
 }

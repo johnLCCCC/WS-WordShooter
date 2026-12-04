@@ -39,8 +39,6 @@ public final class EnemyTypes {
         @Override
         protected int getScorePerLetter() { return 10; }
 
-        @Override
-        protected String[] getWordPool() { return WORDS; }
     }
 
     // ============================================================
@@ -73,8 +71,6 @@ public final class EnemyTypes {
         @Override
         protected int getScorePerLetter() { return 20; }
 
-        @Override
-        protected String[] getWordPool() { return WORDS; }
     }
 
     // ============================================================
@@ -94,9 +90,6 @@ public final class EnemyTypes {
 
         public MovingEnemy(int x) {
             super(getRandomWord(), x);
-            // Reset sway state for new enemy
-            swayOffset = 0;
-            swayDirection = 1;
         }
 
         public static String getRandomWord() {
@@ -112,8 +105,6 @@ public final class EnemyTypes {
         @Override
         protected int getScorePerLetter() { return 15; }
 
-        @Override
-        protected String[] getWordPool() { return WORDS; }
 
         @Override
         protected void updateSway() {
@@ -122,17 +113,15 @@ public final class EnemyTypes {
                 swayDirection *= -1;
                 swayOffset = Math.copySign(SWAY_AMPLITUDE, swayOffset);
             }
-            // Apply sway with screen bounds checking
-            int newX = (int) (x + swayDirection * SWAY_SPEED);
-            // Keep within screen bounds (with margin for word width)
-            int minX = 20;
-            int maxX = GamePanel.WIDTH - 20;
-            if (newX < minX) {
-                x = minX;
-            } else if (newX > maxX) {
-                x = maxX;
-            } else {
-                x = newX;
+            // Move sideways
+            x += swayDirection * SWAY_SPEED;
+
+            // Stay within the screen
+            if (x < 20) {
+                x = 20;
+            }
+            if (x > GamePanel.WIDTH - 20) {
+                x = GamePanel.WIDTH - 20;
             }
         }
     }

@@ -38,6 +38,7 @@ public class Player {
             tiltEndTime = 0;
         }
         g.drawImage(currentImg, x, y, width, height, null);
+         drawFlames(g);
     }
 
     // Call when firing at enemy on the left
@@ -52,7 +53,46 @@ public class Player {
         tiltEndTime = System.currentTimeMillis() + 150;
     }
 
+// Positions are measured from the plane's top-left corner
+    private void drawFlames(Graphics g) {
+        int flicker = (int) (3 * Math.sin(System.currentTimeMillis() / 40.0));
+
+        if (currentImg == imgLeft) {
+            drawJet(g, 48, 54, 18 + flicker, 0.4);   // middle
+            drawJet(g, 53, 48, 10 + flicker, 0.4);
+            drawJet(g, 42, 62, 10 + flicker, 0.4);
+        } else if (currentImg == imgRight) {
+            drawJet(g, 43, 61, 18 + flicker, -0.4);  // middle
+            drawJet(g, 36, 53, 10 + flicker, -0.4);
+            drawJet(g, 49, 65, 10 + flicker, -0.4);
+        } else {
+            drawJet(g, 45, 63, 18 + flicker, 0);     // middle
+            drawJet(g, 33, 60, 10 + flicker, 0);
+            drawJet(g, 57, 60, 10 + flicker, 0);
+        }
+    }
+
+
+    // slant: how far the tip leans sideways (0 = straight down)
+    private void drawJet(Graphics g, int jetX, int jetY, int length, double slant) {
+        int startX = x + jetX;
+        int startY = y + jetY;
+        int tipX = startX + (int) (length * slant);
+
+        g.setColor(new Color(0, 150, 255, 180));
+        g.fillPolygon(new int[] {startX - 3, startX + 3, tipX},
+                    new int[] {startY, startY, startY + length}, 3);
+    }
     // Laser originates from center of plane (inside the model)
     public int getCenterX() { return x + width / 2; }
+
+    // Tip of the plane, which shifts when it tilts
+    public int getNoseX() {
+        if (currentImg == imgLeft)  return x + 27;
+        if (currentImg == imgRight) return x + 61;
+        return x + 45;
+    }
+
+    public int getNoseY() { return y + 6; }
     public int getCenterY() { return y + height / 2; }
 }

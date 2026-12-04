@@ -20,12 +20,6 @@ public class WaveManager {
     private EnemySpawner enemySpawner;
     private Random random = new Random();
 
-    public interface WaveTransitionListener {
-        void onWaveStart(int waveNumber);
-        void onWaveComplete(int waveNumber);
-        void onWaveTransition(int nextWaveNumber);
-    }
-
     public interface EnemySpawner {
         void spawnEnemy(WaveConfig config, int x, String type);
         int getActiveEnemyCount();
