@@ -1,0 +1,127 @@
+package game;
+
+import java.util.Random;
+
+/**
+ * Manages wave progression, spawning, and transitions.
+ * Handles wave completion detection and wave transition UI.
+ */
+public class WaveManager {
+    private int currentWave = 1;
+    private WaveConfig currentConfig;
+    private int enemiesSpawnedThisWave = 0;
+    private boolean waveTransitionActive = false;
+    private long waveTransitionStartTime = 0;
+    private static final int TRANSITION_DURATION_MS = 2000; // 2 seconds
+    private long lastSpawnTime = 0;
+
+    // Callbacks
+    private Runnable transitionListener;
+    private EnemySpawner enemySpawner;
+    private Random random = new Random();
+
+    public interface EnemySpawner {
+        void spawnEnemy(WaveConfig config, int x, String type);
+        int getActiveEnemyCount();
+    }
+
+    public WaveManager(EnemySpawner spawner) {
+        this.enemySpawner = spawner;
+        this.currentConfig = WaveConfig.get(1);
+    }
+
+    public void setTransitionListener(Runnable listener) {
+        this.transitionListener = listener;
+    }
+
+    public void start() {
+        currentWave = 1;
+        enemiesSpawnedThisWave = 0;
+        currentConfig = WaveConfig.get(currentWave);
+        waveTransitionActive = false;
+    }
+
+    public void reset() {
+        currentWave = 1;
+        enemiesSpawnedThisWave = 0;
+        currentConfig = WaveConfig.get(currentWave);
+        waveTransitionActive = false;
+        waveTransitionStartTime = 0;
+    }
+
+    public void update() {
+        if (waveTransitionActive) {
+            // Check if transition duration elapsed
+            if (System.currentTimeMillis() - waveTransitionStartTime >= TRANSITION_DURATION_MS) {
+                waveTransitionActive = false;
+                // Start the next wave after transition
+                currentConfig = WaveConfig.get(currentWave);
+                enemiesSpawnedThisWave = 0;
+            }
+            return;
+        }
+
+        // Check if wave is complete
+        if (isWaveComplete()) {
+            completeWave();
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+
+        if (enemiesSpawnedThisWave < currentConfig.totalEnemies
+                && enemySpawner.getActiveEnemyCount() < currentConfig.maxConcurrent
+                && now - lastSpawnTime >= currentConfig.spawnIntervalMs) {
+            spawnEnemy();
+            lastSpawnTime = now;
+        }
+    }
+
+    private void spawnEnemy() {
+        // Determine enemy type based on wave config probabilities
+        double r = random.nextDouble();
+        int x = 20 + random.nextInt(GamePanel.WIDTH - 120);
+
+        if (r < currentConfig.flashChance) {
+            enemySpawner.spawnEnemy(currentConfig, x, "FLASH");
+        } else if (r < currentConfig.flashChance + currentConfig.slowChance) {
+            enemySpawner.spawnEnemy(currentConfig, x, "SLOW");
+        } else {
+            enemySpawner.spawnEnemy(currentConfig, x, "MOVING");
+        }
+
+        enemiesSpawnedThisWave++;
+    }
+
+    private boolean isWaveComplete() {
+        return enemiesSpawnedThisWave >= currentConfig.totalEnemies
+            && enemySpawner.getActiveEnemyCount() == 0;
+    }
+
+    private void completeWave() {
+        // Check if there's a next wave
+        currentWave++;
+        currentConfig = WaveConfig.get(currentWave);
+        enemiesSpawnedThisWave = 0;
+
+        // Start transition
+        waveTransitionActive = true;
+        waveTransitionStartTime = System.currentTimeMillis();
+
+        if (transitionListener != null) {
+            transitionListener.run();
+        }
+    }
+
+    public boolean isInTransition() {
+        return waveTransitionActive;
+    }
+
+    public int getCurrentWave() {
+        return currentWave;
+    }
+
+    public String getTransitionText() {
+        return "WAVE " + currentWave;
+    }
+}
