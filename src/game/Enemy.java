@@ -4,10 +4,11 @@ import java.awt.*;
 
 public abstract class Enemy {
     protected String word;
-    protected int x, y;
+    protected double x, y;
     protected int typed = 0;
     protected double swayOffset = 0;
     protected double swayDirection = 1;
+    private double speedMultiplier = 1.0;
 
     // Keystroke flash feedback (per-enemy)
     private long flashStartTime = 0;
@@ -25,7 +26,7 @@ public abstract class Enemy {
 
     // Template method - subclasses define speed
     public final void move() {
-        y += getSpeed();
+        y += getSpeed() * speedMultiplier;
         // Sway behavior for MOVING - override in subclass if needed
         updateSway();
     }
@@ -42,6 +43,9 @@ public abstract class Enemy {
 
     public final void draw(Graphics g, boolean isActive) {
         if (isDestroyed()) return;
+
+        int x = getX();
+        int y = getY();
 
         g.setFont(ENEMY_FONT);
         FontMetrics fm = g.getFontMetrics();
@@ -102,7 +106,8 @@ public abstract class Enemy {
     }
 
     public final void type(char c) {
-        if (typed < word.length() && word.charAt(typed) == c) {
+        if (typed < word.length()
+                && Character.toLowerCase(word.charAt(typed)) == Character.toLowerCase(c)) {
             typed++;
         }
     }
@@ -111,10 +116,30 @@ public abstract class Enemy {
         return typed == word.length();
     }
 
-    public final int getY() { return y; }
-    public final int getX() { return x; }
-    public final String getWord() { return word; }
-    public final int getTypedCount() { return typed; }
+
+    //getters
+    public final int getY() { 
+        return (int) y; 
+    }
+
+    public final int getX() { 
+        return (int) x; 
+    }
+    public final String getWord() { 
+        return word; 
+    }
+
+    public final int getTypedCount() { 
+        return typed; 
+    }
+
+    public final void setX(int newX) { 
+        x = newX; 
+    }
+
+    public final void setSpeedMultiplier(double value) { 
+        speedMultiplier = value; 
+    }
 
     // Abstract methods - subclasses MUST implement
     protected abstract double getSpeed();

@@ -8,9 +8,8 @@ import java.util.List;
 import java.util.Random;
 import javax.swing.Timer;
 
-public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTransitionListener {
+public class GameManager implements WaveManager.EnemySpawner {
     private static final int INITIAL_LIVES = 3;
-    private static final int MIN_ENEMY_SPACING = 100; // minimum horizontal distance between enemies
 
     // Screen shake
     private static final int SHAKE_DURATION_MS = 300;
@@ -47,7 +46,7 @@ public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTr
     private WaveManager waveManager;
 
     // Callback for game over
-    private GameOverListener gameOverListener;
+    private Runnable gameOverListener;
 
     // Targeting system: only one enemy receives keystrokes at a time
     private Enemy activeTarget = null;
@@ -66,7 +65,7 @@ public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTr
         void onGameOver();
     }
 
-    public void setGameOverListener(GameOverListener listener) {
+    public void setGameOverListener(Runnable listener) {
         this.gameOverListener = listener;
     }
 
@@ -76,7 +75,7 @@ public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTr
 
         // Initialize wave manager
         this.waveManager = new WaveManager(this);
-        this.waveManager.setTransitionListener(this);
+        this.waveManager.setTransitionListener(() -> startTransitionFade());
     }
 
     public void start() {
@@ -106,11 +105,6 @@ public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTr
         paused = false;
     }
 
-    public void togglePause() {
-        if (paused) resume();
-        else pause();
-    }
-
     public void stop() {
         if (gameTimer != null) gameTimer.stop();
     }
@@ -124,6 +118,12 @@ public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTr
         lives = INITIAL_LIVES;
         gameOver = false;
         paused = false;
+        scorePopups.clear();
+        particles.clear();
+        shakeStartTime = 0;
+        shakeOffsetX = 0;
+        shakeOffsetY = 0;
+        transitionFadeStartTime = 0;
         waveManager.reset();
         // Do NOT call start() here - caller (showGame/retryGame) will start
     }
@@ -165,13 +165,7 @@ public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTr
         }
 
         // Update laser shots - remove expired
-        List<LaserShot> expiredLasers = new ArrayList<>();
-        for (LaserShot laser : laserShots) {
-            if (laser.isExpired()) {
-                expiredLasers.add(laser);
-            }
-        }
-        laserShots.removeAll(expiredLasers);
+        laserShots.removeIf(laser -> laser.isExpired());
     }
 
     // Screen shake helper
@@ -204,25 +198,17 @@ public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTr
     }
 
     private void updateScorePopups() {
-        List<ScorePopup> expired = new ArrayList<>();
         for (ScorePopup popup : scorePopups) {
             popup.update();
-            if (popup.isExpired()) {
-                expired.add(popup);
-            }
         }
-        scorePopups.removeAll(expired);
+        scorePopups.removeIf(popup -> popup.isExpired());
     }
 
     private void updateParticles() {
-        List<Particle> expired = new ArrayList<>();
         for (Particle p : particles) {
             p.update();
-            if (p.isExpired()) {
-                expired.add(p);
-            }
         }
-        particles.removeAll(expired);
+        particles.removeIf(p -> p.isExpired());
     }
 
     private void updateTransitionFade() {
@@ -254,68 +240,40 @@ public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTr
     // WaveManager.EnemySpawner implementation
     @Override
     public void spawnEnemy(WaveConfig config, int x, String type) {
-        int maxAttempts = 30;
+        Enemy newEnemy = createEnemyByType(type, 0);
+        newEnemy.setSpeedMultiplier(config.speedMultiplier);
 
-        // For MOVING, account for sway range (±40px)
-        int swayBuffer = (type.equals("MOVING")) ? 40 : 0;
+        // Moving enemies need extra room on the right to sway
+        int sway = type.equals("MOVING") ? 40 : 0;
+        int maxX = GamePanel.WIDTH - getEnemyWidth(newEnemy) - 20 - sway;
 
-        // Create temp enemy to get its word width
-        Enemy tempEnemy = createEnemyByType(type, 0);
-        int enemyWidth = getEnemyWidth(tempEnemy);
-        int requiredSpacing = MIN_ENEMY_SPACING + enemyWidth / 2 + swayBuffer;
-
-        // Find a position that doesn't overlap with existing enemies
-        int candidateX = -1;
-        for (int attempt = 0; attempt < maxAttempts; attempt++) {
-            int testX = 20 + random.nextInt(GamePanel.WIDTH - 120);
-            boolean overlaps = false;
-
-            for (Enemy existing : enemies) {
-                if (existing.isDestroyed()) continue;
-
-                int existingWidth = getEnemyWidth(existing);
-                int existingSwayBuffer = (existing instanceof EnemyTypes.MovingEnemy) ? 40 : 0;
-                int existingRequiredSpacing = MIN_ENEMY_SPACING + existingWidth / 2 + existingSwayBuffer;
-
-                // Check horizontal overlap with buffer
-                int requiredSpace = (requiredSpacing + existingRequiredSpacing) / 2;
-                if (Math.abs(existing.getX() - testX) < requiredSpace) {
-                    overlaps = true;
-                    break;
-                }
-
-                // Check vertical overlap (same Y range = potential overlap)
-                if (Math.abs(existing.getY() - 0) < 40) { // New enemies start at y=0
-                    if (Math.abs(existing.getX() - testX) < requiredSpace) {
-                        overlaps = true;
-                        break;
-                    }
-                }
-            }
-
-            if (!overlaps) {
-                candidateX = testX;
-                break;
-            }
+        // Try up to 30 random spots and keep the first free one
+        for (int attempt = 0; attempt < 30; attempt++) {
+            newEnemy.setX(20 + random.nextInt(maxX - 20 + 1));
+            if (!overlapsOtherEnemy(newEnemy)) break;
         }
 
-        // Fallback: find any valid position, or use leftmost valid
-        if (candidateX == -1) {
-            // Try to find gaps between existing enemies
-            candidateX = findGapBetweenEnemies(requiredSpacing);
-            if (candidateX == -1) {
-                candidateX = 20 + random.nextInt(GamePanel.WIDTH - 120);
-            }
-        }
-
-        // Create enemy at final position
-        Enemy newEnemy = createEnemyByType(type, candidateX);
         enemies.add(newEnemy);
 
-        // If no active target, auto-select this new enemy (or the lowest one)
         if (activeTarget == null) {
             selectNewTarget();
         }
+    }
+
+    // Checks only enemies still near the top, where new ones appear
+    private boolean overlapsOtherEnemy(Enemy newEnemy) {
+        int left = newEnemy.getX();
+        int right = left + getEnemyWidth(newEnemy);
+
+        for (Enemy other : enemies) {
+            int otherLeft = other.getX();
+            int otherRight = otherLeft + getEnemyWidth(other);
+
+            if (other.getY() < 60 && left < otherRight + 20 && right + 20 > otherLeft) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
@@ -328,27 +286,19 @@ public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTr
     }
 
     // WaveManager.WaveTransitionListener implementation
-    @Override
-    public void onWaveStart(int waveNumber) {
-        // Wave started - could add visual effect here
-    }
-
-    @Override
-    public void onWaveComplete(int waveNumber) {
-        // Wave completed - could add bonus score here
-    }
-
-    @Override
-    public void onWaveTransition(int nextWaveNumber) {
-        // Start fade-out for wave transition
-        transitionFadeStartTime = System.currentTimeMillis();
-        transitionFadingOut = true;
+    private void startTransitionFade() {
+    transitionFadeStartTime = System.currentTimeMillis();
+    transitionFadingOut = true;
     }
 
     // Helper to get enemy word width in pixels
     private int getEnemyWidth(Enemy enemy) {
         return ENEMY_FM.stringWidth(enemy.getWord());
     }
+
+    private int getEnemyCenterX(Enemy enemy) {
+        return enemy.getX() + getEnemyWidth(enemy) / 2;
+    }   
 
     // Helper to create enemy by type
     private Enemy createEnemyByType(String type, int x) {
@@ -361,39 +311,6 @@ public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTr
             default:
                 return new EnemyTypes.FlashEnemy(x);
         }
-    }
-
-    // Find a gap between existing enemies for new spawn
-    private int findGapBetweenEnemies(int requiredSpacing) {
-        // Sort enemies by X position
-        List<Enemy> sorted = new ArrayList<>(enemies);
-        sorted.sort((e1, e2) -> Integer.compare(e1.getX(), e2.getX()));
-
-        // Check gap from left edge
-        if (sorted.isEmpty() || sorted.get(0).getX() - requiredSpacing >= 20) {
-            return 20;
-        }
-
-        // Check gaps between enemies
-        for (int i = 0; i < sorted.size() - 1; i++) {
-            Enemy left = sorted.get(i);
-            Enemy right = sorted.get(i + 1);
-            int gap = right.getX() - left.getX() - getEnemyWidth(left) / 2 - getEnemyWidth(right) / 2;
-            if (gap >= requiredSpacing) {
-                return left.getX() + getEnemyWidth(left) / 2 + requiredSpacing / 2;
-            }
-        }
-
-        // Check gap from right edge
-        if (!sorted.isEmpty()) {
-            Enemy last = sorted.get(sorted.size() - 1);
-            int lastRight = last.getX() + getEnemyWidth(last) / 2;
-            if (GamePanel.WIDTH - 20 - lastRight >= requiredSpacing) {
-                return lastRight + requiredSpacing / 2;
-            }
-        }
-
-        return -1; // No gap found
     }
 
     private void selectNewTarget() {
@@ -474,17 +391,18 @@ public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTr
             score += target.getWord().length() * target.getScorePerLetter();
 
             // Add score popup at enemy center position
-            addScorePopup(activeTarget.getX(), activeTarget.getY(), target.getWord().length() * target.getScorePerLetter());
+            addScorePopup(getEnemyCenterX(target), target.getY(), target.getWord().length() * target.getScorePerLetter());
 
             // Add explosion particles at enemy position
             Color enemyColor = target.getColor();
-            particles.add(new Particle(activeTarget.getX(), activeTarget.getY(), enemyColor));
+            for (int i = 0; i < 20; i++) {
+                particles.add(new Particle(getEnemyCenterX(target), target.getY(), enemyColor));
+            }
 
             // Sound effect
             SoundManager.getInstance().playEnemyDestroy();
 
             enemies.remove(target);
-            waveManager.onEnemyDestroyed();
             if (activeTarget == target) {
                 activeTarget = null;
             }
@@ -501,7 +419,7 @@ public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTr
             gameOver = true;
             stop();
             if (gameOverListener != null) {
-                gameOverListener.onGameOver();
+                gameOverListener.run();
             }
         }
         // Screen shake when losing a life
@@ -512,7 +430,7 @@ public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTr
         if (activeTarget == null) return;
 
         // Trigger plane tilt based on enemy horizontal position
-        int targetX = activeTarget.getX();
+        int targetX = getEnemyCenterX(activeTarget);   // was: activeTarget.getX()
         int planeCenterX = player.getCenterX();
         if (targetX < planeCenterX) {
             player.tiltLeft();
@@ -525,7 +443,7 @@ public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTr
         int startY = player.getCenterY();
 
         // Enemy center (laser target)
-        int endX = activeTarget.getX();
+        int endX = getEnemyCenterX(activeTarget);      // was: activeTarget.getX()
         int endY = activeTarget.getY();
 
         laserShots.add(new LaserShot(startX, startY, endX, endY));
@@ -571,10 +489,6 @@ public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTr
 
     public String getWaveTransitionText() {
         return waveManager.getTransitionText();
-    }
-
-    public long getWaveTransitionTimeRemaining() {
-        return waveManager.getTransitionTimeRemaining();
     }
     // For rendering: indicate which enemy is the active target
     public Enemy getActiveTarget() { return activeTarget; }

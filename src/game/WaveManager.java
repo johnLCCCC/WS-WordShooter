@@ -13,9 +13,10 @@ public class WaveManager {
     private boolean waveTransitionActive = false;
     private long waveTransitionStartTime = 0;
     private static final int TRANSITION_DURATION_MS = 2000; // 2 seconds
+    private long lastSpawnTime = 0;
 
     // Callbacks
-    private WaveTransitionListener transitionListener;
+    private Runnable transitionListener;
     private EnemySpawner enemySpawner;
     private Random random = new Random();
 
@@ -35,7 +36,7 @@ public class WaveManager {
         this.currentConfig = WaveConfig.get(1);
     }
 
-    public void setTransitionListener(WaveTransitionListener listener) {
+    public void setTransitionListener(Runnable listener) {
         this.transitionListener = listener;
     }
 
@@ -46,7 +47,7 @@ public class WaveManager {
         waveTransitionActive = false;
 
         if (transitionListener != null) {
-            transitionListener.onWaveStart(currentWave);
+            transitionListener.run();
         }
     }
 
@@ -68,7 +69,7 @@ public class WaveManager {
                 enemiesSpawnedThisWave = 0;
 
                 if (transitionListener != null) {
-                    transitionListener.onWaveStart(currentWave);
+                    transitionListener.run();
                 }
             }
             return;
@@ -80,11 +81,13 @@ public class WaveManager {
             return;
         }
 
-        // Spawn enemies if needed
-        if (enemiesSpawnedThisWave < currentConfig.totalEnemies) {
-            if (enemySpawner.getActiveEnemyCount() < currentConfig.maxConcurrent) {
-                spawnEnemy();
-            }
+        long now = System.currentTimeMillis();
+
+        if (enemiesSpawnedThisWave < currentConfig.totalEnemies
+                && enemySpawner.getActiveEnemyCount() < currentConfig.maxConcurrent
+                && now - lastSpawnTime >= currentConfig.spawnIntervalMs) {
+            spawnEnemy();
+            lastSpawnTime = now;
         }
     }
 
@@ -111,7 +114,7 @@ public class WaveManager {
 
     private void completeWave() {
         if (transitionListener != null) {
-            transitionListener.onWaveComplete(currentWave);
+            transitionListener.run();
         }
 
         // Check if there's a next wave
@@ -124,12 +127,8 @@ public class WaveManager {
         waveTransitionStartTime = System.currentTimeMillis();
 
         if (transitionListener != null) {
-            transitionListener.onWaveTransition(currentWave);
+            transitionListener.run();
         }
-    }
-
-    public void onEnemyDestroyed() {
-        // Enemy destroyed - wave completion is tracked via active enemy count
     }
 
     public boolean isInTransition() {
@@ -142,15 +141,5 @@ public class WaveManager {
 
     public String getTransitionText() {
         return "WAVE " + currentWave;
-    }
-
-    public long getTransitionTimeRemaining() {
-        if (!waveTransitionActive) return 0;
-        long elapsed = System.currentTimeMillis() - waveTransitionStartTime;
-        return Math.max(0, TRANSITION_DURATION_MS - elapsed);
-    }
-
-    public WaveConfig getCurrentConfig() {
-        return currentConfig;
     }
 }

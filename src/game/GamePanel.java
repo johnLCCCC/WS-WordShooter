@@ -12,10 +12,6 @@ public class GamePanel extends JPanel {
     // Cache fonts to avoid creating new objects every frame
     private static final Font HUD_FONT = new Font("Monospaced", Font.BOLD, 18);
     private static final Font BIG_FONT = new Font("Monospaced", Font.BOLD, 48);
-    private static final Font SMALL_FONT = new Font("Monospaced", Font.PLAIN, 18);
-
-    // Keystroke flash duration (matches GameManager)
-    private static final int KEY_FLASH_DURATION_MS = 100;
 
     private BufferedImage background;
     private BufferedImage heartsImage;
@@ -23,27 +19,18 @@ public class GamePanel extends JPanel {
     private JButton settingsButton;
 
     // Callback for GameFrame to handle game over
-    private GameOverCallback gameOverCallback;
+    private Runnable gameOverCallback;
 
-    public interface GameOverCallback {
-        void onGameOver();
-    }
-
-    public void setGameOverCallback(GameOverCallback callback) {
+    public void setGameOverCallback(Runnable callback) {
         this.gameOverCallback = callback;
     }
 
     // Callback for pause
-    private PauseCallback pauseCallback;
+    private Runnable pauseCallback;
 
-    public interface PauseCallback {
-        void onPause();
-    }
-
-    public void setPauseCallback(PauseCallback callback) {
+    public void setPauseCallback(Runnable callback) {
         this.pauseCallback = callback;
     }
-
     public GamePanel() {
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
         setBackground(Color.BLACK);
@@ -56,7 +43,7 @@ public class GamePanel extends JPanel {
         // Set game over listener
         gameManager.setGameOverListener(() -> {
             if (gameOverCallback != null) {
-                gameOverCallback.onGameOver();
+                gameOverCallback.run();
             }
         });
 
@@ -70,7 +57,7 @@ public class GamePanel extends JPanel {
             if (!gameManager.isPaused() && !gameManager.isGameOver()) {
                 gameManager.pause();
                 if (pauseCallback != null) {
-                    pauseCallback.onPause();
+                    pauseCallback.run();
                 }
             }
         });
@@ -176,22 +163,7 @@ public class GamePanel extends JPanel {
         // Draw lives as heart icons (using threeHearts.png)
         drawLives(g);
 
-        if (gameManager.isGameOver()) {
-            g.setFont(BIG_FONT);
-            String msg = "GAME OVER";
-            int msgWidth = g.getFontMetrics().stringWidth(msg);
-            g.drawString(msg, (WIDTH - msgWidth) / 2, HEIGHT / 2);
-            g.setFont(SMALL_FONT);
-            String retry = "Press ENTER to retry";
-            int retryWidth = g.getFontMetrics().stringWidth(retry);
-            g.drawString(retry, (WIDTH - retryWidth) / 2, HEIGHT / 2 + 40);
-        } else if (gameManager.isPaused()) {
-            g.setFont(BIG_FONT);
-            String msg = "PAUSED";
-            int msgWidth = g.getFontMetrics().stringWidth(msg);
-            g.drawString(msg, (WIDTH - msgWidth) / 2, HEIGHT / 2);
-        } else if (gameManager.isInWaveTransition()) {
-            // Draw wave transition with fade effect
+        if (gameManager.isInWaveTransition()) {
             drawWaveTransition(g);
         }
     }
