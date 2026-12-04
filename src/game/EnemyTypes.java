@@ -78,9 +78,9 @@ public final class EnemyTypes {
     }
 
     // ============================================================
-    // HUSH ENEMY - Medium, sways side-to-side, tech words, Magenta
+    // MOVING ENEMY - Medium, sways side-to-side, tech words, Magenta
     // ============================================================
-    public static class HushEnemy extends Enemy {
+    public static class MovingEnemy extends Enemy {
         private static final String[] WORDS = {
             "compile", "debug", "kernel", "syntax", "binary", "recursive",
             "iterate", "pointer", "buffer", "cache", "thread", "mutex",
@@ -92,7 +92,7 @@ public final class EnemyTypes {
         private static final double SWAY_SPEED = 1.2;
         private static final double SWAY_AMPLITUDE = 40;
 
-        public HushEnemy(int x) {
+        public MovingEnemy(int x) {
             super(getRandomWord(), x);
             // Reset sway state for new enemy
             swayOffset = 0;

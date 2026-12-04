@@ -98,7 +98,7 @@ public class WaveManager {
         } else if (r < currentConfig.flashChance + currentConfig.slowChance) {
             enemySpawner.spawnEnemy(currentConfig, x, "SLOW");
         } else {
-            enemySpawner.spawnEnemy(currentConfig, x, "HUSH");
+            enemySpawner.spawnEnemy(currentConfig, x, "MOVING");
         }
 
         enemiesSpawnedThisWave++;

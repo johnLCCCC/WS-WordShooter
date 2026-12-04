@@ -26,11 +26,11 @@ public abstract class Enemy {
     // Template method - subclasses define speed
     public final void move() {
         y += getSpeed();
-        // Sway behavior for HUSH - override in subclass if needed
+        // Sway behavior for MOVING - override in subclass if needed
         updateSway();
     }
 
-    // Sway logic - base does nothing, HUSH overrides
+    // Sway logic - base does nothing, MOVING overrides
     protected void updateSway() {
         // Base implementation: no sway
     }

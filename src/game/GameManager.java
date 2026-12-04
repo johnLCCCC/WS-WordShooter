@@ -256,8 +256,8 @@ public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTr
     public void spawnEnemy(WaveConfig config, int x, String type) {
         int maxAttempts = 30;
 
-        // For HUSH, account for sway range (±40px)
-        int swayBuffer = (type.equals("HUSH")) ? 40 : 0;
+        // For MOVING, account for sway range (±40px)
+        int swayBuffer = (type.equals("MOVING")) ? 40 : 0;
 
         // Create temp enemy to get its word width
         Enemy tempEnemy = createEnemyByType(type, 0);
@@ -274,7 +274,7 @@ public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTr
                 if (existing.isDestroyed()) continue;
 
                 int existingWidth = getEnemyWidth(existing);
-                int existingSwayBuffer = (existing instanceof EnemyTypes.HushEnemy) ? 40 : 0;
+                int existingSwayBuffer = (existing instanceof EnemyTypes.MovingEnemy) ? 40 : 0;
                 int existingRequiredSpacing = MIN_ENEMY_SPACING + existingWidth / 2 + existingSwayBuffer;
 
                 // Check horizontal overlap with buffer
@@ -355,8 +355,8 @@ public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTr
         switch (type) {
             case "SLOW":
                 return new EnemyTypes.SlowEnemy(x);
-            case "HUSH":
-                return new EnemyTypes.HushEnemy(x);
+            case "MOVING":
+                return new EnemyTypes.MovingEnemy(x);
             case "FLASH":
             default:
                 return new EnemyTypes.FlashEnemy(x);

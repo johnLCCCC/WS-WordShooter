@@ -175,6 +175,9 @@ public class GameFrame extends JFrame {
         // Reload and update menu
         highScoreManager.loadAsync(score -> menuPanel.setHighScore(score));
 
+        // Play game over sound
+        SoundManager.getInstance().playGameOver();
+
         showCard("GAME_OVER");
         gameOverPanel.requestFocusInWindow();
     }

@@ -75,7 +75,7 @@ public class MenuPanel extends JPanel{
         }
     }
 
-    // Makes a button that shows only the image (with pressed state support)
+    // Makes a button that shows only the image (with pressed & hover state support)
     static JButton createButton(String fileName, int width) {
         BufferedImage normalImg = loadImage(fileName);
         if (normalImg == null) {
@@ -98,9 +98,22 @@ public class MenuPanel extends JPanel{
             pressedIcon = new ImageIcon(pressedScaled);
         }
 
+        // Hover icon (looks for fileName with _hover suffix, e.g. playBTN_hover.png)
+        String hoverFileName = fileName.replace(".png", "_hover.png");
+        BufferedImage hoverImg = loadImage(hoverFileName);
+        ImageIcon hoverIcon = null;
+        if (hoverImg != null) {
+            Image hoverScaled = hoverImg.getScaledInstance(width, height, Image.SCALE_SMOOTH);
+            hoverIcon = new ImageIcon(hoverScaled);
+        }
+
         JButton button = new JButton(normalIcon);
         if (pressedIcon != null) {
             button.setPressedIcon(pressedIcon);  // Swing handles pressed state automatically
+        }
+        if (hoverIcon != null) {
+            button.setRolloverIcon(hoverIcon);   // Swing handles hover state automatically
+            button.setRolloverEnabled(true);     // Enable rollover
         }
 
         button.setBounds(0, 0, width, height);

@@ -8,16 +8,16 @@ public class WaveConfig {
     public final int waveNumber;
     public final int totalEnemies;      // Total enemies to spawn this wave
     public final int maxConcurrent;     // Max enemies on screen at once
-    public final double flashChance;    // 0.0 - 1.0
-    public final double slowChance;     // 0.0 - 1.0
-    public final double hushChance;     // 0.0 - 1.0
+    public final double flashChance;     // 0.0 - 1.0
+    public final double slowChance;      // 0.0 - 1.0
+    public final double movingChance;    // 0.0 - 1.0
     public final double speedMultiplier; // Enemy speed multiplier
     public final int minWordLength;     // Minimum word length
     public final int maxWordLength;     // Maximum word length
     public final int spawnIntervalMs;   // Milliseconds between spawns
 
     public WaveConfig(int waveNumber, int totalEnemies, int maxConcurrent,
-                      double flashChance, double slowChance, double hushChance,
+                      double flashChance, double slowChance, double movingChance,
                       double speedMultiplier, int minWordLength, int maxWordLength,
                       int spawnIntervalMs) {
         this.waveNumber = waveNumber;
@@ -25,7 +25,7 @@ public class WaveConfig {
         this.maxConcurrent = maxConcurrent;
         this.flashChance = flashChance;
         this.slowChance = slowChance;
-        this.hushChance = hushChance;
+        this.movingChance = movingChance;
         this.speedMultiplier = speedMultiplier;
         this.minWordLength = minWordLength;
         this.maxWordLength = maxWordLength;
@@ -43,7 +43,7 @@ public class WaveConfig {
         // Wave 3: Mix - Flash and Slow balanced
         new WaveConfig(3, 10, 3, 0.5, 0.5, 0.0, 1.0, 3, 6, 1600),
 
-        // Wave 4: Introduction of Hush - all three types
+        // Wave 4: Introduction of Moving - all three types
         new WaveConfig(4, 12, 3, 0.4, 0.4, 0.2, 1.1, 4, 7, 1400),
 
         // Wave 5: Full mix - more enemies
@@ -82,7 +82,7 @@ public class WaveConfig {
             base.maxConcurrent,
             clamp(base.flashChance - extra * 0.01, 0.05, 1.0),
             clamp(base.slowChance - extra * 0.01, 0.2, 1.0),
-            clamp(base.hushChance + extra * 0.02, 0.0, 0.8),
+            clamp(base.movingChance + extra * 0.02, 0.0, 0.8),
             clamp(base.speedMultiplier + extra * 0.05, 0.0, 2.5),
             (int) clamp(base.minWordLength + extra / 3.0, 0, 6),
             (int) clamp(base.maxWordLength + extra / 2.0, 0, 12),
