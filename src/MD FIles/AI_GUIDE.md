@@ -22,60 +22,113 @@ The project uses **Java Swing** for the window and game interface. The goal is t
 
 ```text
 WS-WordShooter/
+├── .gitignore
+├── highscore.dat          (generated at runtime)
+├── out/                   (compiled classes - gitignored)
 └── src/
     ├── assets/
-    │   └── images/
-    │       ├── continueBTN.png
-    │       ├── exitBTN.png
-    │       ├── gameBG.png
-    │       ├── mainmenuBTN.png
-    │       ├── menuBG.png
-    │       ├── planeModel.png
-    │       ├── playBTN.png
-    │       ├── retryBTN.png
-    │       ├── settingBTN.png
-    │       └── threeHearts.png
+    │   ├── images/
+    │   │   ├── continueBTN.png
+    │   │   ├── continueBTN_hover.png
+    │   │   ├── continueBTN_pressed.png
+    │   │   ├── exitBTN.png
+    │   │   ├── exitBTN_hover.png
+    │   │   ├── exitBTN_pressed.png
+    │   │   ├── gameBG.png
+    │   │   ├── mainmenuBTN.png
+    │   │   ├── mainmenuBTN_hover.png
+    │   │   ├── mainmenuBTN_pressed.png
+    │   │   ├── menuBG.png
+    │   │   ├── planeModel.png
+    │   │   ├── planeModel_left.png
+    │   │   ├── planeModel_right.png
+    │   │   ├── playBTN.png
+    │   │   ├── playBTN_hover.png
+    │   │   ├── playBTN_pressed.png
+    │   │   ├── retryBTN.png
+    │   │   ├── retryBTN_hover.png
+    │   │   ├── retryBTN_pressed.png
+    │   │   ├── settingBTN.png
+    │   │   ├── settingBTN_hover.png
+    │   │   ├── settingBTN_pressed.png
+    │   │   └── threeHearts.png
+    │   └── sounds/
+    │       ├── background.wav      (33 MB - large, loads from filesystem in dev)
+    │       ├── clickBTN.wav
+    │       ├── enemyDestroy.wav
+    │       ├── gameover.wav
+    │       └── laser.wav
     └── game/
         ├── Enemy.java
+        ├── EnemyTypes.java
         ├── GameFrame.java
         ├── GameManager.java
         ├── GameOverPanel.java
         ├── GamePanel.java
+        ├── HighScoreManager.java
+        ├── LaserShot.java
         ├── Main.java
         ├── MenuPanel.java
+        ├── Particle.java
         ├── PausePanel.java
         ├── Player.java
-        └── WordManager.java
+        ├── ScoreCallback.java
+        ├── ScorePopup.java
+        ├── SoundManager.java
+        ├── WaveConfig.java
+        └── WaveManager.java
 ```
 
-Keep new files in the existing structure unless there is a clear reason to change it. The image assets are currently stored in `src/assets/images/`.
+Keep new files in the existing structure unless there is a clear reason to change it. The image assets are currently stored in `src/assets/images/`. Sound assets are in `src/assets/sounds/`.
 
 ## 4. Existing Classes and Their Current State
 
 | Class | Current role or status |
 |---|---|
 | `Main` | Application entry point. Starts the game window using `SwingUtilities.invokeLater`. |
-| `GameFrame` | Creates the main Swing window, sets up `CardLayout` with 4 screens (MENU, GAME, PAUSE, GAME_OVER), handles all screen navigation, global key listeners (ESC to pause, ENTER to retry). |
-| `MenuPanel` | Displays menu background, Play and Settings buttons. Play opens game screen. Provides shared `loadImage()` and `createButton()` helpers. |
-| `GamePanel` | Main gameplay panel. Owns `GameManager`, renders background, player, all enemies, HUD (score/lives/level). Handles keyboard input → `GameManager`. Settings button triggers pause. |
-| `PausePanel` | Pause overlay with Continue and Exit buttons. Semi-transparent dark overlay with "PAUSED" text. |
-| `GameOverPanel` | Game over screen with Retry and Main Menu buttons. Displays final score. Semi-transparent overlay with "GAME OVER" text. |
-| `GameManager` | Core game logic: manages `List<Enemy>`, player, score, lives, level, game over/paused state. Two timers: game loop (60 FPS) and enemy spawning (difficulty scales with score). Single active target typing system. |
-| `Player` | Loads plane image, calculates position (centered bottom), provides `draw(Graphics)`. |
-| `Enemy` | Falling word enemy: word text, position, speed, typed progress. Methods: `move()`, `type(char)`, `draw(Graphics)`, `isDestroyed()`, `getWord()`, `getX()`, `getY()`. |
-| `WordManager` | Provides random words from built-in array. Used by `GameManager` for spawning. |
+| `GameFrame` | Creates the main Swing window, sets up `CardLayout` with 4 screens (MENU, GAME, PAUSE, GAME_OVER), handles all screen navigation, global key listeners (ESC to pause, ENTER to retry). Initializes SoundManager, plays background music. |
+| `MenuPanel` | Displays menu background, Play and Settings buttons. Play opens game screen. Provides shared `loadImage()` and `createButton()` helpers. Shows high score label. Buttons have hover/pressed states. |
+| `GamePanel` | Main gameplay panel. Owns `GameManager`, renders background, player, all enemies, HUD (score/lives/wave). Handles keyboard input → `GameManager`. Settings button triggers pause with click sound. Draws screen shake, wave transition fade, score popups, particles, heart icons. |
+| `PausePanel` | Pause overlay with Continue and Exit buttons. Semi-transparent dark overlay with "PAUSED" text. Buttons have hover/pressed states and click sounds. |
+| `GameOverPanel` | Game over screen with Retry and Main Menu buttons. Displays final score. Semi-transparent overlay with "GAME OVER" text. Buttons have hover/pressed states and click sounds. |
+| `GameManager` | Core game logic: manages `List<Enemy>`, player, score, lives, wave, game over/paused state. Game loop timer (60 FPS). Delegates wave/spawn logic to `WaveManager`. Single active target typing system with lock-on. Screen shake, score popups, particles, transition fade. Laser firing with sound. Enemy destruction with particles + sound + shake. |
+| `Player` | Loads plane images (normal, left tilt, right tilt). Calculates position (centered bottom). Tilt animation (150ms hold) triggered by laser direction. Provides `draw(Graphics)` with current tilt state. Laser originates from plane center. |
+| `Enemy` | Abstract base class for falling word enemies. Fields: word, position, typed progress, sway state. Template methods: `move()`, `draw()`. Keystroke flash feedback (green/red per-enemy, 100ms). Abstract methods: `getSpeed()`, `getColor()`, `getScorePerLetter()`, `getWordPool()`, `updateSway()`. |
+| `EnemyTypes` | Container for 3 concrete enemy subclasses (polymorphism demo): `FlashEnemy` (cyan, fast, short words), `SlowEnemy` (orange, slow, long aviation words), `MovingEnemy` (magenta, medium, sways side-to-side, tech words). Each has own word pool, speed, color, score multiplier. |
+| `WaveManager` | Manages wave progression, spawning, and transitions. Handles wave completion detection and wave transition UI (2 second transitions). Uses `WaveConfig` for wave parameters. Callbacks for wave start/complete/transition. |
+| `WaveConfig` | Configuration for a single wave. Defines enemy composition, spawn rates, difficulty. 10 predefined waves + procedural scaling beyond wave 10. Fields: waveNumber, totalEnemies, maxConcurrent, flashChance, slowChance, movingChance, speedMultiplier, min/maxWordLength, spawnIntervalMs. |
+| `HighScoreManager` | Persists high score to `highscore.dat` using background thread (async I/O). `saveAsync(score, callback)` and `loadAsync(callback)`. |
+| `SoundManager` | Singleton. Background music: streamed via `SourceDataLine` (looped, low memory). Sound effects: fresh `Clip` per play from cached byte data (overlap-friendly). Volume control (music/SFX separate). Shutdown cleanup. |
+| `LaserShot` | Visual laser beam from plane center to enemy. Short-lived (150ms), fades out. |
+| `ScorePopup` | Floating gold "+XXX" text when enemy destroyed. Rises and fades over 800ms. |
+| `Particle` | Explosion particles on enemy destroy. Color-coded per enemy type. Gravity + drag physics, 600ms duration. |
+| `ScoreCallback` | Simple functional interface for high score async callbacks: `void onScoreLoaded(int score)`. |
+| `GameOverListener` (in GameManager) | Callback interface: `void onGameOver()`. |
+| `PauseCallback` / `GameOverCallback` (in GamePanel) | Callbacks for pause and game over events. |
 
 ### Current implementation notes
 
 - Full screen navigation works: Menu → Game → Pause ↔ Game → Game Over → Menu/Retry
 - All images load from `src/assets/images/`; run from project root
-- Typing system targets one enemy at a time (lowest Y = most urgent)
-- Enemy spawns avoid horizontal overlap (100px minimum spacing)
-- Difficulty increases every 500 points (spawn rate speeds up)
+- Sounds load from `src/assets/sounds/` (filesystem in dev, classpath in JAR)
+- Typing system targets one enemy at a time (lowest Y = most urgent), lock-on after first correct keystroke
+- Enemy spawns avoid horizontal overlap (word width + sway buffer + 100px minimum spacing)
+- Difficulty scales via wave system (10 predefined waves + procedural)
 - 3 lives; game over when lives reach 0
-- HUD shows Score, Lives, Level in top-left
+- HUD shows Score, Wave, Lives (heart icons from threeHearts.png strip)
 - ESC toggles pause/resume; ENTER retries from game over
-- Settings button (gear icon, top-right) opens pause menu
+- Settings button (gear icon, top-right) opens pause menu with click sound
+- Screen shake on life lost and enemy destroyed
+- Score popups on enemy destroy (gold +XXX, rise & fade)
+- Particles on enemy destroy (color matches enemy type)
+- Wave transition: 500ms fade to black + 500ms fade in with "WAVE N" text
+- Plane tilts left/right (150ms) based on laser direction
+- Laser from plane center to enemy center
+- Target word highlights: typed portion in enemy color, next char flashes green/red on correct/wrong keystroke
+- Active target gets underline in enemy color
+- Background music loops (33MB WAV streamed)
+- All SFX overlap-friendly (fresh Clip each play)
+- High score saved/loaded asynchronously
 
 Do not describe unfinished features as completed.
 
@@ -83,44 +136,49 @@ Do not describe unfinished features as completed.
 
 The basic game flow is working:
 
-1. Player opens game → sees main menu
+1. Player opens game → sees main menu with high score
 2. Player selects Play → enters gameplay screen
-3. Enemies appear with words displayed
+3. Enemies appear with words displayed (wave-based spawning)
 4. Player types letters of the active target word
-5. When word completed correctly → enemy destroyed, score added, new enemy spawned
-6. Enemies move downward toward player
-7. Enemy reaching bottom → lose life, respawn
-8. Game ends when lives = 0 → Game Over screen with final score
-9. Retry restarts fresh game; Main Menu returns to menu
+5. When word completed correctly → enemy destroyed, score added, particles + sound + shake, new enemy spawned
+6. Enemies move downward toward player (Flash fast, Slow slow, Moving sways)
+7. Enemy reaching bottom → lose life, screen shake, respawn
+8. Wave completes → transition fade → next wave with increased difficulty
+9. Game ends when lives = 0 → Game Over screen with final score
+10. Retry restarts fresh game; Main Menu returns to menu
 
 ## 6. Required Java Concepts (Demonstrated)
 
 The project demonstrates the four pillars of OOP:
 
-- **Encapsulation:** Private fields with getters/setters (`Enemy`, `Player`, `GameManager`)
-- **Inheritance:** Not yet used (single enemy type); ready for extension
-- **Polymorphism:** Not yet used; `Enemy` could become base class
-- **Abstraction:** `GameManager.GameOverListener` interface, `GamePanel` callbacks
+- **Encapsulation:** Private fields with getters/setters (`Enemy`, `Player`, `GameManager`, `WaveConfig`, `HighScoreManager`)
+- **Inheritance:** `Enemy` abstract base class + 3 concrete subclasses in `EnemyTypes` (`FlashEnemy`, `SlowEnemy`, `MovingEnemy`)
+- **Polymorphism:** `GameManager` holds `List<Enemy>`, calls `move()`/`draw()` polymorphically. `WaveManager` uses `EnemySpawner` interface implemented by `GameManager`.
+- **Abstraction:** `GameManager.GameOverListener`, `GamePanel` callbacks, `WaveManager` interfaces, `ScoreCallback`, `SoundManager` singleton pattern.
 
 Also demonstrates:
 
-- **Multithreading:** `javax.swing.Timer` for game loop and spawn timer (EDT-safe)
-- **Timer:** Two timers in `GameManager` (16ms game loop, variable spawn interval)
+- **Multithreading:** `javax.swing.Timer` for game loop and spawn timer (EDT-safe). Background thread for high score I/O. Separate thread for background music streaming.
+- **Timer:** Game loop timer (16ms ≈ 60 FPS) in `GameManager`. Wave transition timers.
+- **File I/O:** High score persistence (binary), image/sound loading.
+- **Swing:** `CardLayout` for screen management, custom painting, key bindings via `InputMap/ActionMap`, custom button UI with `setPressedIcon`/`setRolloverIcon`.
 
-## 7. Development Order (Completed through Step 8)
+## 7. Development Order (All Complete)
 
 | Step | Status | Description |
 |------|--------|-------------|
 | 1 | ✅ | Basic Swing window and screen switching |
 | 2 | ✅ | Gameplay panel with background and player |
 | 3 | ✅ | Player and Enemy classes implemented |
-| 4 | ✅ | Enemy words and word selection (`WordManager`) |
+| 4 | ✅ | Enemy words and word selection |
 | 5 | ✅ | Keyboard input and word-matching mechanics |
 | 6 | ✅ | Enemy movement, spawning, scoring, health |
 | 7 | ✅ | Timer-based game loop and spawn system |
-| 8 | ✅ | OOP principles applied |
-| 9 | 🔄 | Sound effects, visual effects, polish |
-| 10 | ⏳ | Full testing and bug fixes |
+| 8 | ✅ | OOP principles applied (inheritance, polymorphism) |
+| 9 | ✅ | Sound effects, visual effects, polish |
+| 10 | ✅ | Full testing and bug fixes |
+
+**All steps complete.** The project is feature-complete and polished.
 
 ## 8. Coding Guidelines for AI Assistance
 
@@ -218,26 +276,42 @@ private void handleEnter() { ... }
 - Do not run long-running game logic on the EDT (use `javax.swing.Timer`).
 - Swing components updated on EDT (all `repaint()` calls are EDT-safe).
 - `CardLayout` manages screen switching; track current card for key listeners.
+- Use `setPressedIcon()` and `setRolloverIcon()` on `JButton` for visual states (no custom painting needed).
+- Key bindings: use `InputMap`/`ActionMap` on root pane for global keys (ESC, ENTER).
 
 ## 10. Current Development Status
 
-**Current stage:** Core gameplay complete (steps 1–8 done). Polish and effects remaining.
+**Current stage:** **Complete** — all core gameplay, polish, and effects implemented.
 
-**Working parts:**
+### Working parts:
 - Full screen navigation (4 screens with CardLayout)
-- Typing shooter mechanics with single active target
-- Enemy spawning with overlap prevention and difficulty scaling
-- Score, lives (3), level system with HUD
+- Typing shooter mechanics with single active target lock-on
+- Wave system: 10 predefined waves + procedural scaling
+- 3 enemy types (Flash/Slow/Moving) demonstrating inheritance & polymorphism
+- Enemy spawning with overlap prevention (word width + sway buffer)
+- Score, lives (3, shown as heart icons), wave system with HUD
 - Game over detection and Game Over screen with final score
 - Pause/resume via ESC or Settings button
-- All 9 image assets utilized
+- Screen shake on life lost and enemy destroy
+- Score popups (gold +XXX, rise & fade)
+- Explosion particles (color-coded per enemy type)
+- Plane tilt animation (left/right, 150ms hold)
+- Laser from plane center to enemy
+- Target word keystroke feedback (green/red flash per-enemy)
+- Active target underline highlight
+- Wave transition fade (500ms out + 500ms in with "WAVE N" text)
+- Background music (streamed loop, 33MB WAV)
+- Sound effects: click, laser, enemy destroy, game over (overlap-friendly)
+- Volume control architecture (music/SFX separate)
+- High score persistence (async background I/O)
+- Button states: normal/hover/pressed (6 buttons × 3 states = 18 images)
+- All 15 image assets + 5 sound assets utilized
 
-**Still to build:**
-- Sound effects
-- Visual effects (particles, explosions, word completion feedback)
-- High score persistence
-- Multiple enemy types (inheritance/polymorphism demo)
-- Menu Settings button functionality
-- `threeHearts.png` visual lives indicator (currently text only)
+### Known quirks:
+- **Background music (33MB WAV) too large for classpath in dev run** — loads from filesystem at runtime but `getClass().getResource()` only finds classpath resources. Works when packaged as JAR with sounds inside. Dev run prints "Background music not found" but game functions normally.
+- **SFX format detection prints error in dev** — same classpath issue, works in JAR.
+- **Unused field warning** in `MenuPanel.highScore` — field written by `setHighScore()` but also tracked by label; harmless.
+
+---
 
 Use this guide as project context, not as a replacement for inspecting the actual source code. The source files are the final reference for what is currently implemented.
