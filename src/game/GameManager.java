@@ -60,11 +60,6 @@ public class GameManager implements WaveManager.EnemySpawner {
     private long transitionFadeStartTime = 0;
     private boolean transitionFadingOut = false;
 
-    // Listener interface for game over
-    public interface GameOverListener {
-        void onGameOver();
-    }
-
     public void setGameOverListener(Runnable listener) {
         this.gameOverListener = listener;
     }
@@ -430,7 +425,7 @@ public class GameManager implements WaveManager.EnemySpawner {
         if (activeTarget == null) return;
 
         // Trigger plane tilt based on enemy horizontal position
-        int targetX = getEnemyCenterX(activeTarget);   // was: activeTarget.getX()
+        int targetX = getEnemyCenterX(activeTarget);
         int planeCenterX = player.getCenterX();
         if (targetX < planeCenterX) {
             player.tiltLeft();
@@ -443,7 +438,7 @@ public class GameManager implements WaveManager.EnemySpawner {
         int startY = player.getCenterY();
 
         // Enemy center (laser target)
-        int endX = getEnemyCenterX(activeTarget);      // was: activeTarget.getX()
+        int endX = getEnemyCenterX(activeTarget);
         int endY = activeTarget.getY();
 
         laserShots.add(new LaserShot(startX, startY, endX, endY));

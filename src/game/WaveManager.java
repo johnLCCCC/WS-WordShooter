@@ -45,10 +45,6 @@ public class WaveManager {
         enemiesSpawnedThisWave = 0;
         currentConfig = WaveConfig.get(currentWave);
         waveTransitionActive = false;
-
-        if (transitionListener != null) {
-            transitionListener.run();
-        }
     }
 
     public void reset() {
@@ -67,10 +63,6 @@ public class WaveManager {
                 // Start the next wave after transition
                 currentConfig = WaveConfig.get(currentWave);
                 enemiesSpawnedThisWave = 0;
-
-                if (transitionListener != null) {
-                    transitionListener.run();
-                }
             }
             return;
         }
@@ -113,10 +105,6 @@ public class WaveManager {
     }
 
     private void completeWave() {
-        if (transitionListener != null) {
-            transitionListener.run();
-        }
-
         // Check if there's a next wave
         currentWave++;
         currentConfig = WaveConfig.get(currentWave);
