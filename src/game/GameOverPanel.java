@@ -24,12 +24,14 @@ public class GameOverPanel extends JPanel {
         retryButton = MenuPanel.createButton("retryBTN.png", 250);
         retryButton.setBounds((GamePanel.WIDTH - retryButton.getWidth()) / 2, 300,
                               retryButton.getWidth(), retryButton.getHeight());
+        retryButton.addActionListener(e -> SoundManager.getInstance().playClick());
         add(retryButton);
 
         // Main Menu button - mainmenuBTN.png
         mainMenuButton = MenuPanel.createButton("mainmenuBTN.png", 250);
         mainMenuButton.setBounds((GamePanel.WIDTH - mainMenuButton.getWidth()) / 2, 380,
                                  mainMenuButton.getWidth(), mainMenuButton.getHeight());
+        mainMenuButton.addActionListener(e -> SoundManager.getInstance().playClick());
         add(mainMenuButton);
     }
 

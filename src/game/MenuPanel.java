@@ -41,9 +41,15 @@ public class MenuPanel extends JPanel{
         highScoreLabel.setBounds(15, 15, 300, 40);
         add(highScoreLabel);
 
-        //temporary button click effect of each buttons
-        playButton.addActionListener(e -> System.out.println("Play clicked"));
-        settingsButton.addActionListener(e -> System.out.println("Settings clicked"));
+        // Button click sound effects
+        playButton.addActionListener(e -> {
+            SoundManager.getInstance().playClick();
+            System.out.println("Play clicked");
+        });
+        settingsButton.addActionListener(e -> {
+            SoundManager.getInstance().playClick();
+            System.out.println("Settings clicked");
+        });
 
     }
 

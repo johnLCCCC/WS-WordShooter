@@ -14,6 +14,7 @@ public class GameFrame extends JFrame {
     private PausePanel pausePanel;
     private GameOverPanel gameOverPanel;
     private HighScoreManager highScoreManager;
+    private SoundManager soundManager;
 
     public GameFrame() {
         setTitle("WS - WordShooter");
@@ -22,8 +23,14 @@ public class GameFrame extends JFrame {
 
         // High score manager (background thread for I/O)
         highScoreManager = new HighScoreManager();
+        // Sound manager (singleton)
+        soundManager = SoundManager.getInstance();
+
         // Load high score on startup
         highScoreManager.loadAsync(score -> menuPanel.setHighScore(score));
+
+        // Start background music
+        soundManager.playBackgroundMusic();
 
         // Card layout that holds the screens
         cards = new CardLayout();
@@ -83,6 +90,7 @@ public class GameFrame extends JFrame {
             @Override
             public void windowClosing(java.awt.event.WindowEvent e) {
                 highScoreManager.shutdown();
+                soundManager.shutdown();
             }
         });
 

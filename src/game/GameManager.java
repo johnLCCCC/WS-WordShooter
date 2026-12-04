@@ -480,6 +480,9 @@ public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTr
             Color enemyColor = target.getColor();
             particles.add(new Particle(activeTarget.getX(), activeTarget.getY(), enemyColor));
 
+            // Sound effect
+            SoundManager.getInstance().playEnemyDestroy();
+
             enemies.remove(target);
             waveManager.onEnemyDestroyed();
             if (activeTarget == target) {
@@ -526,6 +529,8 @@ public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTr
         int endY = activeTarget.getY();
 
         laserShots.add(new LaserShot(startX, startY, endX, endY));
+        // Sound effect
+        SoundManager.getInstance().playLaser();
     }
 
     // Getters for view
