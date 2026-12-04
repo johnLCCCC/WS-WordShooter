@@ -139,6 +139,79 @@ When helping with this project:
 11. If a requirement is unclear, ask before making a major assumption.
 12. Keep code consistent with Java Swing and the existing `game` package.
 
+### 8.1 Simplicity Rules (Anti-Overengineering)
+
+**Keep syntax simple:**
+- Avoid dense functional chains, complex types/generics, nested ternaries, or multi-line anonymous functions
+- Simple one-line lambdas (basic event listeners, `removeIf`) are fine
+- Prefer explicit `for-each` loops over stream chains for reading/updating
+- Use reverse `for` loops or collect-then-remove pattern for deleting items
+
+**Simplify math:**
+- Replace heavy math library calls with basic arithmetic (+, -, *, /)
+- Use plain `if` statements for min/max bounds instead of `Math.min/max`
+- Use simple random helpers: `random.nextInt(max)` not `ThreadLocalRandom`
+- Extract clearly named helper functions for repeated calculations
+
+**Simplify lists & loops:**
+- Use fixed arrays (`String[]`) when size doesn't change
+- Replace manual iterators with standard `for-each` loops
+- Prefer `ArrayList` with explicit add/remove over complex stream operations
+
+**Flatten logic:**
+- Break deeply nested `if` blocks into guard clauses (early returns)
+- Extract repetitive boilerplate into clearly named helper methods
+- Prefer step-by-step code over "clever" one-liners
+
+**Examples of what to AVOID:**
+```java
+// ❌ Complex stream chain with comparator
+activeTarget = candidates.stream()
+    .max((e1, e2) -> Integer.compare(e1.getY(), e2.getY()))
+    .orElse(null);
+
+// ❌ Dense Math.min/max chains
+Math.min(6, base.minWordLength + extra / 3)
+
+// ❌ Nested try-catch in lambda
+io.submit(() -> {
+    try { ... } catch (IOException ignored) {}
+});
+
+// ❌ Anonymous AbstractAction for key bindings
+actionMap.put("key", new AbstractAction() {
+    @Override public void actionPerformed(ActionEvent e) { ... }
+});
+```
+
+**Examples of what to PREFER:**
+```java
+// ✅ Explicit for-loop
+activeTarget = null;
+int lowestY = -1;
+for (Enemy e : candidates) {
+    if (e.getY() > lowestY) {
+        lowestY = e.getY();
+        activeTarget = e;
+    }
+}
+
+// ✅ Helper functions for math
+private static int clamp(int value, int min, int max) {
+    if (value < min) return min;
+    if (value > max) return max;
+    return value;
+}
+
+// ✅ Extract I/O to named methods
+private int readHighScore() { ... }
+private void writeHighScore(int score) { ... }
+
+// ✅ Named methods for key actions
+private void handleEscape() { ... }
+private void handleEnter() { ... }
+```
+
 ## 9. Important Swing Notes
 
 - Create and show Swing windows on the Event Dispatch Thread (done in `Main`).

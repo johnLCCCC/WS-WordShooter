@@ -102,26 +102,28 @@ public class GameFrame extends JFrame {
         // ESC - toggle pause in GAME, resume in PAUSE
         inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "togglePause");
         actionMap.put("togglePause", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (isShowing("GAME")) {
-                    pauseGame();
-                } else if (isShowing("PAUSE")) {
-                    resumeGame();
-                }
-            }
+            @Override public void actionPerformed(ActionEvent e) { handleEscape(); }
         });
 
         // ENTER - retry from GAME_OVER
         inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "retryGame");
         actionMap.put("retryGame", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (isShowing("GAME_OVER")) {
-                    retryGame();
-                }
-            }
+            @Override public void actionPerformed(ActionEvent e) { handleEnter(); }
         });
+    }
+
+    private void handleEscape() {
+        if (isShowing("GAME")) {
+            pauseGame();
+        } else if (isShowing("PAUSE")) {
+            resumeGame();
+        }
+    }
+
+    private void handleEnter() {
+        if (isShowing("GAME_OVER")) {
+            retryGame();
+        }
     }
 
     private String currentCard = "MENU";

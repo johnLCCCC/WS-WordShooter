@@ -9,6 +9,9 @@ public class PausePanel extends JPanel {
     private JButton exitButton;
     private BufferedImage background;
 
+    // Cache font to avoid creating new objects every frame
+    private static final Font PAUSED_FONT = new Font("Monospaced", Font.BOLD, 48);
+
     public PausePanel() {
         setPreferredSize(new Dimension(GamePanel.WIDTH, GamePanel.HEIGHT));
         setLayout(null);
@@ -42,7 +45,7 @@ public class PausePanel extends JPanel {
 
         // "PAUSED" text
         g.setColor(Color.WHITE);
-        g.setFont(new Font("Monospaced", Font.BOLD, 48));
+        g.setFont(PAUSED_FONT);
         String msg = "PAUSED";
         int msgWidth = g.getFontMetrics().stringWidth(msg);
         g.drawString(msg, (getWidth() - msgWidth) / 2, 180);

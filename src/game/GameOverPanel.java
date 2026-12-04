@@ -10,6 +10,10 @@ public class GameOverPanel extends JPanel {
     private BufferedImage background;
     private int finalScore = 0;
 
+    // Cache fonts to avoid creating new objects every frame
+    private static final Font GAME_OVER_FONT = new Font("Monospaced", Font.BOLD, 48);
+    private static final Font SCORE_FONT = new Font("Monospaced", Font.BOLD, 28);
+
     public GameOverPanel() {
         setPreferredSize(new Dimension(GamePanel.WIDTH, GamePanel.HEIGHT));
         setLayout(null);
@@ -48,14 +52,14 @@ public class GameOverPanel extends JPanel {
 
         // "GAME OVER" text
         g.setColor(Color.RED);
-        g.setFont(new Font("Monospaced", Font.BOLD, 48));
+        g.setFont(GAME_OVER_FONT);
         String msg = "GAME OVER";
         int msgWidth = g.getFontMetrics().stringWidth(msg);
         g.drawString(msg, (getWidth() - msgWidth) / 2, 150);
 
         // Final score
         g.setColor(Color.WHITE);
-        g.setFont(new Font("Monospaced", Font.BOLD, 28));
+        g.setFont(SCORE_FONT);
         String scoreText = "Score: " + finalScore;
         int scoreWidth = g.getFontMetrics().stringWidth(scoreText);
         g.drawString(scoreText, (getWidth() - scoreWidth) / 2, 210);

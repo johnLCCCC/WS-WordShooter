@@ -92,11 +92,15 @@ public class WaveConfig {
 
     // Helper to clamp a value between min and max
     private static double clamp(double value, double min, double max) {
-        return Math.max(min, Math.min(max, value));
+        if (value < min) return min;
+        if (value > max) return max;
+        return value;
     }
 
     // Helper to scale integer value with cap
     private static int scale(int base, int extra, int perWave, int max) {
-        return Math.min(max, base + extra * perWave);
+        int result = base + extra * perWave;
+        if (result > max) return max;
+        return result;
     }
 }

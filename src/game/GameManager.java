@@ -1,5 +1,9 @@
 package game;
 
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -8,6 +12,14 @@ import javax.swing.Timer;
 public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTransitionListener {
     private static final int INITIAL_LIVES = 3;
     private static final int MIN_ENEMY_SPACING = 100; // minimum horizontal distance between enemies
+
+    // Cache font metrics for enemy word width calculation
+    private static final Font ENEMY_FONT = new Font("Monospaced", Font.BOLD, 22);
+    private static final FontMetrics ENEMY_FM;
+    static {
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(1, 1, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        ENEMY_FM = img.getGraphics().getFontMetrics(ENEMY_FONT);
+    }
 
     private Player player;
     private List<Enemy> enemies = new ArrayList<>();
@@ -57,10 +69,13 @@ public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTr
         waveManager.start();
 
         // Main game loop (~60 FPS)
-        gameTimer = new Timer(16, e -> {
-            if (!paused && !gameOver) {
-                update();
-                view.repaint();
+        gameTimer = new Timer(16, new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (!paused && !gameOver) {
+                    update();
+                    view.repaint();
+                }
             }
         });
         gameTimer.start();
@@ -133,47 +148,62 @@ public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTr
     // WaveManager.EnemySpawner implementation
     @Override
     public void spawnEnemy(WaveConfig config, int x, String type) {
-        int maxAttempts = 20;
-        int spawnX = x;
+        int maxAttempts = 30;
+
+        // For HUSH, account for sway range (±40px)
+        int swayBuffer = (type.equals("HUSH")) ? 40 : 0;
+
+        // Create temp enemy to get its word width
+        Enemy tempEnemy = createEnemyByType(type, 0);
+        int enemyWidth = getEnemyWidth(tempEnemy);
+        int requiredSpacing = MIN_ENEMY_SPACING + enemyWidth / 2 + swayBuffer;
 
         // Find a position that doesn't overlap with existing enemies
+        int candidateX = -1;
         for (int attempt = 0; attempt < maxAttempts; attempt++) {
-            int candidateX = 20 + random.nextInt(GamePanel.WIDTH - 120);
+            int testX = 20 + random.nextInt(GamePanel.WIDTH - 120);
             boolean overlaps = false;
 
             for (Enemy existing : enemies) {
-                if (Math.abs(existing.getX() - candidateX) < MIN_ENEMY_SPACING) {
+                if (existing.isDestroyed()) continue;
+
+                int existingWidth = getEnemyWidth(existing);
+                int existingSwayBuffer = (existing instanceof EnemyTypes.HushEnemy) ? 40 : 0;
+                int existingRequiredSpacing = MIN_ENEMY_SPACING + existingWidth / 2 + existingSwayBuffer;
+
+                // Check horizontal overlap with buffer
+                int requiredSpace = (requiredSpacing + existingRequiredSpacing) / 2;
+                if (Math.abs(existing.getX() - testX) < requiredSpace) {
                     overlaps = true;
                     break;
+                }
+
+                // Check vertical overlap (same Y range = potential overlap)
+                if (Math.abs(existing.getY() - 0) < 40) { // New enemies start at y=0
+                    if (Math.abs(existing.getX() - testX) < requiredSpace) {
+                        overlaps = true;
+                        break;
+                    }
                 }
             }
 
             if (!overlaps) {
-                spawnX = candidateX;
+                candidateX = testX;
                 break;
             }
         }
 
-        // Fallback: if all attempts overlap, just use random position
-        if (spawnX == -1) {
-            spawnX = 20 + random.nextInt(GamePanel.WIDTH - 120);
+        // Fallback: find any valid position, or use leftmost valid
+        if (candidateX == -1) {
+            // Try to find gaps between existing enemies
+            candidateX = findGapBetweenEnemies(requiredSpacing);
+            if (candidateX == -1) {
+                candidateX = 20 + random.nextInt(GamePanel.WIDTH - 120);
+            }
         }
 
-        // Create enemy based on type
-        Enemy newEnemy;
-        switch (type) {
-            case "SLOW":
-                newEnemy = new EnemyTypes.SlowEnemy(spawnX);
-                break;
-            case "HUSH":
-                newEnemy = new EnemyTypes.HushEnemy(spawnX);
-                break;
-            case "FLASH":
-            default:
-                newEnemy = new EnemyTypes.FlashEnemy(spawnX);
-                break;
-        }
-
+        // Create enemy at final position
+        Enemy newEnemy = createEnemyByType(type, candidateX);
         enemies.add(newEnemy);
 
         // If no active target, auto-select this new enemy (or the lowest one)
@@ -205,6 +235,57 @@ public class GameManager implements WaveManager.EnemySpawner, WaveManager.WaveTr
     @Override
     public void onWaveTransition(int nextWaveNumber) {
         // Wave transition started - UI will show "WAVE X"
+    }
+
+    // Helper to get enemy word width in pixels
+    private int getEnemyWidth(Enemy enemy) {
+        return ENEMY_FM.stringWidth(enemy.getWord());
+    }
+
+    // Helper to create enemy by type
+    private Enemy createEnemyByType(String type, int x) {
+        switch (type) {
+            case "SLOW":
+                return new EnemyTypes.SlowEnemy(x);
+            case "HUSH":
+                return new EnemyTypes.HushEnemy(x);
+            case "FLASH":
+            default:
+                return new EnemyTypes.FlashEnemy(x);
+        }
+    }
+
+    // Find a gap between existing enemies for new spawn
+    private int findGapBetweenEnemies(int requiredSpacing) {
+        // Sort enemies by X position
+        List<Enemy> sorted = new ArrayList<>(enemies);
+        sorted.sort((e1, e2) -> Integer.compare(e1.getX(), e2.getX()));
+
+        // Check gap from left edge
+        if (sorted.isEmpty() || sorted.get(0).getX() - requiredSpacing >= 20) {
+            return 20;
+        }
+
+        // Check gaps between enemies
+        for (int i = 0; i < sorted.size() - 1; i++) {
+            Enemy left = sorted.get(i);
+            Enemy right = sorted.get(i + 1);
+            int gap = right.getX() - left.getX() - getEnemyWidth(left) / 2 - getEnemyWidth(right) / 2;
+            if (gap >= requiredSpacing) {
+                return left.getX() + getEnemyWidth(left) / 2 + requiredSpacing / 2;
+            }
+        }
+
+        // Check gap from right edge
+        if (!sorted.isEmpty()) {
+            Enemy last = sorted.get(sorted.size() - 1);
+            int lastRight = last.getX() + getEnemyWidth(last) / 2;
+            if (GamePanel.WIDTH - 20 - lastRight >= requiredSpacing) {
+                return lastRight + requiredSpacing / 2;
+            }
+        }
+
+        return -1; // No gap found
     }
 
     private void selectNewTarget() {

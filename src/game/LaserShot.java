@@ -21,23 +21,35 @@ public class LaserShot {
         return System.currentTimeMillis() - spawnTime > DURATION;
     }
 
+    // Helper: clamp progress between 0.0 and 1.0
+    private static float clampProgress(float progress) {
+        if (progress > 1.0f) return 1.0f;
+        if (progress < 0.0f) return 0.0f;
+        return progress;
+    }
+
+    // Helper: calculate alpha from progress (0 = opaque, 255 = fade out)
+    private static int calculateAlpha(float progress) {
+        int alpha = (int)(255 * (1.0f - progress));
+        if (alpha < 0) return 0;
+        if (alpha > 255) return 255;
+        return alpha;
+    }
+
     public void draw(Graphics g) {
         if (isExpired()) return;
 
         Graphics2D g2d = (Graphics2D) g.create();
 
         // Calculate progress (0.0 to 1.0)
-        float progress = (float)(System.currentTimeMillis() - spawnTime) / DURATION;
-        if (progress > 1.0f) progress = 1.0f;
+        float progress = clampProgress((float)(System.currentTimeMillis() - spawnTime) / DURATION);
 
         // Interpolate end point for traveling effect
         float currentX = x1 + (x2 - x1) * progress;
         float currentY = y1 + (y2 - y1) * progress;
 
-        // Alpha fade: full at start, fade to 0 at end
-        int alpha = (int)(255 * (1.0f - progress));
-        if (alpha < 0) alpha = 0;
-        if (alpha > 255) alpha = 255;
+        // Alpha fade from helper
+        int alpha = calculateAlpha(progress);
 
         // Cyan color with alpha
         g2d.setColor(new Color(0, 255, 255, alpha));

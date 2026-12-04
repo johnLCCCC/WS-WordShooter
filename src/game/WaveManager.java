@@ -1,5 +1,7 @@
 package game;
 
+import java.util.Random;
+
 /**
  * Manages wave progression, spawning, and transitions.
  * Handles wave completion detection and wave transition UI.
@@ -15,6 +17,7 @@ public class WaveManager {
     // Callbacks
     private WaveTransitionListener transitionListener;
     private EnemySpawner enemySpawner;
+    private Random random = new Random();
 
     public interface WaveTransitionListener {
         void onWaveStart(int waveNumber);
@@ -87,8 +90,8 @@ public class WaveManager {
 
     private void spawnEnemy() {
         // Determine enemy type based on wave config probabilities
-        double r = Math.random();
-        int x = 20 + (int)(Math.random() * (GamePanel.WIDTH - 120));
+        double r = random.nextDouble();
+        int x = 20 + random.nextInt(GamePanel.WIDTH - 120);
 
         if (r < currentConfig.flashChance) {
             enemySpawner.spawnEnemy(currentConfig, x, "FLASH");

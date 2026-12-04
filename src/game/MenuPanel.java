@@ -13,6 +13,9 @@ public class MenuPanel extends JPanel{
     private JLabel highScoreLabel;
     private int highScore = 0;
 
+    // Cache font to avoid creating new objects every frame
+    private static final Font HIGH_SCORE_FONT = new Font("Monospaced", Font.BOLD, 24);
+
     public MenuPanel() {
         setPreferredSize(new Dimension(GamePanel.WIDTH, GamePanel.HEIGHT));
         setLayout(null); //custom button placements
@@ -33,7 +36,7 @@ public class MenuPanel extends JPanel{
 
         // High Score label
         highScoreLabel = new JLabel("High Score: 0");
-        highScoreLabel.setFont(new Font("Monospaced", Font.BOLD, 24));
+        highScoreLabel.setFont(HIGH_SCORE_FONT);
         highScoreLabel.setForeground(Color.WHITE);
         highScoreLabel.setBounds(15, 15, 300, 40);
         add(highScoreLabel);
@@ -66,20 +69,40 @@ public class MenuPanel extends JPanel{
         }
     }
 
-    // Makes a button that shows only the image
+    // Makes a button that shows only the image (with pressed state support)
     static JButton createButton(String fileName, int width) {
-        BufferedImage image = loadImage(fileName);
+        BufferedImage normalImg = loadImage(fileName);
+        if (normalImg == null) {
+            return new JButton(); // Fallback empty button
+        }
 
-         // Keep the image's shape so it doesn't look stretched
-        int height = image.getHeight() * width / image.getWidth();
-        Image scaled = image.getScaledInstance(width, height, Image.SCALE_SMOOTH);
+        // Keep the image's shape so it doesn't look stretched
+        int height = normalImg.getHeight() * width / normalImg.getWidth();
 
-        JButton button = new JButton(new ImageIcon(scaled));
+        // Normal icon
+        Image normalScaled = normalImg.getScaledInstance(width, height, Image.SCALE_SMOOTH);
+        ImageIcon normalIcon = new ImageIcon(normalScaled);
+
+        // Pressed icon (looks for fileName with _pressed suffix, e.g. playBTN_pressed.png)
+        String pressedFileName = fileName.replace(".png", "_pressed.png");
+        BufferedImage pressedImg = loadImage(pressedFileName);
+        ImageIcon pressedIcon = null;
+        if (pressedImg != null) {
+            Image pressedScaled = pressedImg.getScaledInstance(width, height, Image.SCALE_SMOOTH);
+            pressedIcon = new ImageIcon(pressedScaled);
+        }
+
+        JButton button = new JButton(normalIcon);
+        if (pressedIcon != null) {
+            button.setPressedIcon(pressedIcon);  // Swing handles pressed state automatically
+        }
+
         button.setBounds(0, 0, width, height);
         button.setBorderPainted(false);
         button.setContentAreaFilled(false);
         button.setFocusPainted(false);
         button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
         return button;
     }
 

@@ -94,6 +94,9 @@ public final class EnemyTypes {
 
         public HushEnemy(int x) {
             super(getRandomWord(), x);
+            // Reset sway state for new enemy
+            swayOffset = 0;
+            swayDirection = 1;
         }
 
         public static String getRandomWord() {
@@ -119,7 +122,18 @@ public final class EnemyTypes {
                 swayDirection *= -1;
                 swayOffset = Math.copySign(SWAY_AMPLITUDE, swayOffset);
             }
-            x = (int) (x + swayDirection * SWAY_SPEED);
+            // Apply sway with screen bounds checking
+            int newX = (int) (x + swayDirection * SWAY_SPEED);
+            // Keep within screen bounds (with margin for word width)
+            int minX = 20;
+            int maxX = GamePanel.WIDTH - 20;
+            if (newX < minX) {
+                x = minX;
+            } else if (newX > maxX) {
+                x = maxX;
+            } else {
+                x = newX;
+            }
         }
     }
 }

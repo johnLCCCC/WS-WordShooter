@@ -3,7 +3,7 @@ package game;
 import java.io.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.function.Consumer;
+import javax.swing.SwingUtilities;
 
 public class HighScoreManager {
     private final ExecutorService io = Executors.newSingleThreadExecutor();
@@ -18,10 +18,10 @@ public class HighScoreManager {
         });
     }
 
-    public void loadAsync(Consumer<Integer> onLoaded) {
+    public void loadAsync(ScoreCallback callback) {
         io.submit(() -> {
             int result = readHighScore();
-            javax.swing.SwingUtilities.invokeLater(() -> onLoaded.accept(result));
+            SwingUtilities.invokeLater(() -> callback.onScoreLoaded(result));
         });
     }
 
