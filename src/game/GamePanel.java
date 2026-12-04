@@ -66,6 +66,7 @@ public class GamePanel extends JPanel {
 
         // Settings button pauses the game
         settingsButton.addActionListener(e -> {
+            SoundManager.getInstance().playClick();
             if (!gameManager.isPaused() && !gameManager.isGameOver()) {
                 gameManager.pause();
                 if (pauseCallback != null) {

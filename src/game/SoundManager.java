@@ -1,12 +1,13 @@
 package game;
 
 import javax.sound.sampled.*;
+import java.io.*;
 import java.net.URL;
 
 /**
  * Centralized sound manager.
  * - Background music: streamed via SourceDataLine (looped, low memory)
- * - Sound effects: played via Clip (low latency, can overlap)
+ * - Sound effects: created fresh each play (overlap-friendly, GC cheap for short clips)
  */
 public class SoundManager {
     private static final String SOUNDS_PATH = "/assets/sounds/";
@@ -21,11 +22,12 @@ public class SoundManager {
     private volatile boolean musicPlaying = false;
     private volatile boolean musicShouldLoop = true;
 
-    // Sound effect clips (cached for quick replay)
-    private Clip clickClip;
-    private Clip enemyDestroyClip;
-    private Clip gameOverClip;
-    private Clip laserClip;
+    // Cached audio format & byte data for quick Clip creation
+    private AudioFormat sfxFormat;
+    private byte[] clickData;
+    private byte[] enemyDestroyData;
+    private byte[] gameOverData;
+    private byte[] laserData;
 
     private static SoundManager instance;
 
@@ -45,29 +47,60 @@ public class SoundManager {
     // ============================================================
 
     private void loadSoundEffects() {
-        clickClip = loadClip("clickBTN.wav");
-        enemyDestroyClip = loadClip("enemyDestroy.wav");
-        gameOverClip = loadClip("gameover.wav");
-        laserClip = loadClip("laser.wav");
-        // Try MP3 fallback for laser if WAV not found
-        if (laserClip == null) {
-            laserClip = loadClip("laser.mp3");
+        clickData = loadAudioData("clickBTN.wav");
+        enemyDestroyData = loadAudioData("enemyDestroy.wav");
+        gameOverData = loadAudioData("gameover.wav");
+        laserData = loadAudioData("laser.wav");
+
+        // Try MP3 fallback
+        if (laserData == null) {
+            laserData = loadAudioData("laser.mp3");
+        }
+        // Also load format from first successful clip
+        findSfxFormat();
+    }
+
+    private void findSfxFormat() {
+        // Get format from any loaded sound
+        String[] candidates = {"clickBTN.wav", "enemyDestroy.wav", "gameover.wav", "laser.wav", "laser.mp3"};
+        for (String candidate : candidates) {
+            URL url = getClass().getResource(SOUNDS_PATH + candidate);
+            if (url != null) {
+                try {
+                    AudioInputStream ais = AudioSystem.getAudioInputStream(url);
+                    sfxFormat = ais.getFormat();
+                    ais.close();
+                    break;
+                } catch (Exception e) {
+                    continue;
+                }
+            }
+        }
+        if (sfxFormat == null) {
+            System.err.println("Could not determine SFX format");
         }
     }
 
-    private Clip loadClip(String filename) {
+    private byte[] loadAudioData(String filename) {
         try {
             URL url = getClass().getResource(SOUNDS_PATH + filename);
             if (url == null) {
-                return null; // Silent - caller handles fallback
+                return null;
             }
             AudioInputStream ais = AudioSystem.getAudioInputStream(url);
-            Clip clip = AudioSystem.getClip();
-            clip.open(ais);
-            System.out.println("Loaded sound: " + filename);
-            return clip;
+            AudioFormat format = ais.getFormat();
+
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            byte[] buffer = new byte[4096];
+            int bytesRead;
+            while ((bytesRead = ais.read(buffer)) != -1) {
+                baos.write(buffer, 0, bytesRead);
+            }
+            byte[] data = baos.toByteArray();
+            ais.close();
+            return data;
         } catch (Exception e) {
-            System.err.println("Failed to load sound: " + filename + " - " + e.getMessage());
+            System.err.println("Failed to load: " + filename + " - " + e.getMessage());
             return null;
         }
     }
@@ -92,7 +125,7 @@ public class SoundManager {
                     musicFile = "background.mp3";
                 }
                 if (url == null) {
-                    System.err.println("Background music not found: background.wav or background.mp3");
+                    System.err.println("Background music not found");
                     musicPlaying = false;
                     return;
                 }
@@ -101,31 +134,26 @@ public class SoundManager {
                 AudioInputStream ais = AudioSystem.getAudioInputStream(url);
                 AudioFormat format = ais.getFormat();
 
-                // Open line for streaming
                 DataLine.Info info = new DataLine.Info(SourceDataLine.class, format);
                 musicLine = (SourceDataLine) AudioSystem.getLine(info);
                 musicLine.open(format);
-
-                // Apply volume
                 setLineVolume(musicLine, musicVolume);
 
                 musicLine.start();
 
-                byte[] buffer = new byte[4096];
+                byte[] buffer = new byte[8192];
                 int bytesRead;
 
                 while (musicPlaying && (bytesRead = ais.read(buffer)) != -1) {
-                    if (!musicPlaying) break;
                     musicLine.write(buffer, 0, bytesRead);
 
-                    // Loop: if we hit end and should loop, reset stream
+                    if (!musicPlaying) break;
                     if (bytesRead == -1 && musicShouldLoop) {
                         ais.close();
                         ais = AudioSystem.getAudioInputStream(url);
                     }
                 }
 
-                // Drain and close
                 if (musicLine != null) {
                     musicLine.drain();
                     musicLine.stop();
@@ -146,19 +174,13 @@ public class SoundManager {
     public void stopBackgroundMusic() {
         musicPlaying = false;
         musicShouldLoop = false;
-
         if (musicLine != null) {
             musicLine.stop();
             musicLine.close();
             musicLine = null;
         }
-
         if (musicThread != null) {
-            try {
-                musicThread.join(500);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
+            try { musicThread.join(500); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
             musicThread = null;
         }
     }
@@ -180,38 +202,54 @@ public class SoundManager {
     }
 
     // ============================================================
-    // SOUND EFFECTS (Clip-based, instant, overlap-friendly)
+    // SOUND EFFECTS (new Clip each play = overlap-friendly)
     // ============================================================
 
     public void playClick() {
-        playClip(clickClip);
+        playSfx("click");
     }
 
     public void playEnemyDestroy() {
-        playClip(enemyDestroyClip);
+        playSfx("enemyDestroy");
     }
 
     public void playGameOver() {
-        playClip(gameOverClip);
+        playSfx("gameOver");
     }
 
     public void playLaser() {
-        playClip(laserClip);
+        playSfx("laser");
     }
 
-    private void playClip(Clip clip) {
-        if (clip == null) return;
+    private void playSfx(String key) {
+        byte[] data = switch (key) {
+            case "click" -> clickData;
+            case "enemyDestroy" -> enemyDestroyData;
+            case "gameOver" -> gameOverData;
+            case "laser" -> laserData;
+            default -> null;
+        };
 
-        // If already playing, clone for overlap (optional - single instance for now)
-        if (clip.isRunning()) {
-            clip.setFramePosition(0); // Restart from beginning
-        } else {
-            clip.setFramePosition(0);
-            clip.start();
+        if (data == null || sfxFormat == null) {
+            System.err.println("SFX data not found: " + key);
+            return;
         }
 
-        // Apply volume
-        setLineVolume(clip, sfxVolume);
+        // Create a fresh Clip each time = overlap-friendly, no restart issues
+        try {
+            ByteArrayInputStream bais = new ByteArrayInputStream(data);
+            AudioInputStream ais = new AudioInputStream(bais, sfxFormat, data.length / sfxFormat.getFrameSize());
+            Clip clip = AudioSystem.getClip();
+            clip.open(ais);
+
+            // Set volume
+            setLineVolume(clip, sfxVolume);
+
+            // Start immediately (no toggle logic needed)
+            clip.start();
+        } catch (Exception e) {
+            System.err.println("Failed to play SFX: " + key + " - " + e.getMessage());
+        }
     }
 
     // ============================================================
@@ -249,12 +287,9 @@ public class SoundManager {
     public void shutdown() {
         stopBackgroundMusic();
 
-        // Close all clips
-        Clip[] clips = {clickClip, enemyDestroyClip, gameOverClip, laserClip};
-        for (Clip clip : clips) {
-            if (clip != null && clip.isOpen()) {
-                clip.close();
-            }
+        if (musicThread != null) {
+            try { musicThread.join(500); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            musicThread = null;
         }
     }
 }
