@@ -9,6 +9,11 @@ public abstract class Enemy {
     protected double swayOffset = 0;
     protected double swayDirection = 1;
 
+    // Keystroke flash feedback (per-enemy)
+    private long flashStartTime = 0;
+    private boolean flashCorrect = false;
+    private static final int FLASH_DURATION_MS = 100;
+
     // Cache font to avoid creating new object every frame
     private static final Font ENEMY_FONT = new Font("Monospaced", Font.BOLD, 22);
 
@@ -41,17 +46,45 @@ public abstract class Enemy {
         g.setFont(ENEMY_FONT);
         FontMetrics fm = g.getFontMetrics();
 
+        // Check if flash is active
+        boolean flashActive = flashStartTime != 0;
+        if (flashActive) {
+            long elapsed = System.currentTimeMillis() - flashStartTime;
+            if (elapsed >= FLASH_DURATION_MS) {
+                flashStartTime = 0; // Expire flash
+                flashActive = false;
+            }
+        }
+
         // Draw typed portion in enemy's color
         if (typed > 0) {
-            g.setColor(getColor());
+            Color typedColor = getColor();
+            if (flashActive) {
+                typedColor = flashCorrect ? new Color(0, 255, 0) : new Color(255, 0, 0);
+            }
+            g.setColor(typedColor);
             g.drawString(word.substring(0, typed), x, y);
         }
 
-        // Draw remaining portion in white
+        // Draw remaining portion in white (or flash color for next letter)
         if (typed < word.length()) {
-            g.setColor(Color.WHITE);
-            int typedWidth = (typed > 0) ? fm.stringWidth(word.substring(0, typed)) : 0;
-            g.drawString(word.substring(typed), x + typedWidth, y);
+            if (flashActive && typed < word.length()) {
+                // Flash the next character
+                g.setColor(flashCorrect ? new Color(0, 255, 0) : new Color(255, 0, 0));
+                g.drawString(word.substring(typed, typed + 1), x + (typed > 0 ? fm.stringWidth(word.substring(0, typed)) : 0), y);
+
+                // Rest of word in white
+                g.setColor(Color.WHITE);
+                int nextCharWidth = fm.stringWidth(word.substring(typed, typed + 1));
+                int typedWidth = (typed > 0) ? fm.stringWidth(word.substring(0, typed)) : 0;
+                if (typed + 1 < word.length()) {
+                    g.drawString(word.substring(typed + 1), x + typedWidth + nextCharWidth, y);
+                }
+            } else {
+                g.setColor(Color.WHITE);
+                int typedWidth = (typed > 0) ? fm.stringWidth(word.substring(0, typed)) : 0;
+                g.drawString(word.substring(typed), x + typedWidth, y);
+            }
         }
 
         // Active target highlight: enemy's color underline
@@ -60,6 +93,12 @@ public abstract class Enemy {
             int fullWidth = fm.stringWidth(word);
             g.drawLine(x, y + 3, x + fullWidth, y + 3);
         }
+    }
+
+    // Trigger keystroke flash feedback
+    public void triggerFlash(boolean correct) {
+        flashStartTime = System.currentTimeMillis();
+        flashCorrect = correct;
     }
 
     public final void type(char c) {
