@@ -6,19 +6,18 @@ import java.awt.*;
  * Floating score popup that appears when an enemy is destroyed.
  * Fades out and moves upward over time.
  */
-public class ScorePopup implements Effect {
+public class ScorePopup extends TimedEffect {
     private float x, y;
     private int points;
-    private long spawnTime;
     private static final int DURATION_MS = 800; // How long popup stays visible
     private static final float RISE_SPEED = 0.8f; // Pixels per frame upward
     private static final Font POPUP_FONT = new Font("Monospaced", Font.BOLD, 20);
 
     public ScorePopup(float x, float y, int points) {
+        super(DURATION_MS);
         this.x = x;
         this.y = y;
         this.points = points;
-        this.spawnTime = System.currentTimeMillis();
     }
 
     @Override
@@ -28,21 +27,10 @@ public class ScorePopup implements Effect {
     }
 
     @Override
-    public boolean isExpired() {
-        return System.currentTimeMillis() - spawnTime > DURATION_MS;
-    }
-
-    @Override
     public void draw(Graphics g) {
         if (isExpired()) return;
 
-        long elapsed = System.currentTimeMillis() - spawnTime;
-        float progress = (float) elapsed / DURATION_MS;
-
-        // Fade out
-        int alpha = (int) (255 * (1.0f - progress));
-        if (alpha < 0) alpha = 0;
-        if (alpha > 255) alpha = 255;
+        int alpha = getAlpha();   // fades out over time
 
         g.setFont(POPUP_FONT);
         FontMetrics fm = g.getFontMetrics();

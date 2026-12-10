@@ -16,9 +16,9 @@ public final class EnemyTypes {
     // ============================================================
     public static class FlashEnemy extends Enemy {
         private static final String[] WORDS = {
-            "int", "char", "new", "try", "map", "set",
-            "get", "run", "add", "obj", "oop", "ref",
-            "key", "val", "str", "num", "arr", "for",
+            "int", "char", "new", "try", "map" ,
+            "get", "run", "add", "obj", "oop",
+            "key", "str", "num", "arr", "for",
             "if", "else", "do", "int", "var", "sum", "while"
         };
         private static final Random random = new Random();
@@ -52,10 +52,10 @@ public final class EnemyTypes {
         private static final String[] WORDS = {
             "encapsulation", "polymorphism", "inheritance", "abstraction",
             "constructor", "instantiation", "overloading",
-            "overriding", "association",
+            "overriding",
             "interface", "abstract", "superclass", "subclass",
-            "accessmodifier", "datamember", "methodbinding", "implementation",
-            "initialization", "dependency", "declaration", "inheritance",
+            "accessmodifier", "methodbinding", "implementation",
+            "initialization", "declaration", "inheritance",
             "hierarchy"
         };
         private static final Random random = new Random();

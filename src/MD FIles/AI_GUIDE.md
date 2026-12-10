@@ -78,6 +78,7 @@ WS-WordShooter/
         ├── ScoreCallback.java
         ├── ScorePopup.java
         ├── SoundManager.java
+        ├── TimedEffect.java
         ├── WaveConfig.java
         └── WaveManager.java
 ```
@@ -98,7 +99,8 @@ Keep new files in the existing structure unless there is a clear reason to chang
 | `GameOverPanel` | Game over screen with Retry and Main Menu buttons. Displays final score. Semi-transparent overlay with "GAME OVER" text. Buttons have hover/pressed states and click sounds. |
 | `GameManager` | Core game logic: manages `List<Enemy>`, player, score, lives, wave, game over/paused state. Game loop timer (60 FPS). Delegates wave/spawn logic to `WaveManager`. Single active target typing system with lock-on. Screen shake, score popups, particles, transition fade. Laser firing with sound. Enemy destruction with particles + sound + shake. |
 | `Player` | Loads plane images (normal, left tilt, right tilt). Calculates position (centered bottom). Tilt animation (150ms hold) triggered by laser direction. Provides `draw(Graphics)` with current tilt state. Laser originates from plane center. |
-| `Effect` | Interface for short-lived visuals: `update()`, `isExpired()`, `draw(Graphics)`. Implemented by `LaserShot`, `ScorePopup` and `Particle`. `GameManager` keeps them all in one `List<Effect>` (polymorphism through an interface). |
+| `Effect` | Interface for short-lived visuals: `update()`, `isExpired()`, `draw(Graphics)`. `GameManager` keeps every effect in one `List<Effect>` (polymorphism through an interface). |
+| `TimedEffect` | Abstract class that implements `Effect` for effects that last a fixed time. Holds the spawn time, `isExpired()`, `getProgress()` and `getAlpha()` once, so `LaserShot`, `ScorePopup` and `Particle` (which extend it) don't repeat that code. `update()` does nothing by default. |
 | `Enemy` | Abstract base class for falling word enemies. Fields: word, position, typed progress, sway state. `move()` is a final template method that calls `getSpeed()` and `updateSway()`. Abstract methods every subclass MUST implement: `getSpeed()`, `getColor()`, `getScorePerLetter()`. Methods with a default that subclasses CAN override: `updateSway()` (does nothing), `getParticleCount()` (20) and `getBonusPoints()` (0). Keystroke flash feedback (green/red per-enemy, 100ms). |
 | `EnemyTypes` | Container for 3 concrete enemy subclasses (polymorphism demo): `FlashEnemy` (cyan, fast, short words, small explosion), `SlowEnemy` (orange, slow, long words, big explosion, +50 bonus points), `MovingEnemy` (magenta, medium speed, sways side-to-side, +20 bonus points). Each has its own word list (`getRandomWord()`), speed, color and score per letter. |
 | `WaveManager` | Manages wave progression, spawning, and transitions. Handles wave completion detection and wave transition UI (2 second transitions). Uses `WaveConfig` for wave parameters. Callbacks for wave start/complete/transition. |

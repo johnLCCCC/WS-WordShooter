@@ -94,5 +94,4 @@ public class Player {
     }
 
     public int getNoseY() { return y + 6; }
-    public int getCenterY() { return y + height / 2; }
 }
