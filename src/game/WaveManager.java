@@ -21,7 +21,7 @@ public class WaveManager {
     private Random random = new Random();
 
     public interface EnemySpawner {
-        void spawnEnemy(WaveConfig config, int x, String type);
+        void spawnEnemy(WaveConfig config, String type);
         int getActiveEnemyCount();
     }
 
@@ -78,16 +78,14 @@ public class WaveManager {
     }
 
     private void spawnEnemy() {
-        // Determine enemy type based on wave config probabilities
         double r = random.nextDouble();
-        int x = 20 + random.nextInt(GamePanel.WIDTH - 120);
 
         if (r < currentConfig.flashChance) {
-            enemySpawner.spawnEnemy(currentConfig, x, "FLASH");
+            enemySpawner.spawnEnemy(currentConfig, "FLASH");
         } else if (r < currentConfig.flashChance + currentConfig.slowChance) {
-            enemySpawner.spawnEnemy(currentConfig, x, "SLOW");
+            enemySpawner.spawnEnemy(currentConfig, "SLOW");
         } else {
-            enemySpawner.spawnEnemy(currentConfig, x, "MOVING");
+            enemySpawner.spawnEnemy(currentConfig, "MOVING");
         }
 
         enemiesSpawnedThisWave++;

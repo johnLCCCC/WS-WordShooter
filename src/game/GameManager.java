@@ -234,7 +234,7 @@ public class GameManager implements WaveManager.EnemySpawner {
 
     // WaveManager.EnemySpawner implementation
     @Override
-    public void spawnEnemy(WaveConfig config, int x, String type) {
+    public void spawnEnemy(WaveConfig config, String type) {
         Enemy newEnemy = createEnemyByType(type, 0);
         newEnemy.setSpeedMultiplier(config.speedMultiplier);
 

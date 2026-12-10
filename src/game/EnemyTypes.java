@@ -118,15 +118,7 @@ public final class EnemyTypes {
                 swayOffset = Math.copySign(SWAY_AMPLITUDE, swayOffset);
             }
             // Move sideways
-            x += swayDirection * SWAY_SPEED;
-
-            // Stay within the screen
-            if (x < 20) {
-                x = 20;
-            }
-            if (x > GamePanel.WIDTH - 20) {
-                x = GamePanel.WIDTH - 20;
-            }
+            moveHorizontally(swayDirection * SWAY_SPEED);
         }
     }
 }

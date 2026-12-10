@@ -3,9 +3,10 @@ package game;
 import java.awt.*;
 
 public abstract class Enemy {
-    protected String word;
-    protected double x, y;
-    protected int typed = 0;
+    private String word;
+    private double x, y;
+    private int typed = 0;
+
     protected double swayOffset = 0;
     protected double swayDirection = 1;
     private double speedMultiplier = 1.0;
@@ -23,6 +24,18 @@ public abstract class Enemy {
         this.x = x;
         this.y = 0;
     }
+
+    protected final void moveHorizontally(double amount) {
+    x += amount;
+
+    if (x < 20) {
+        x = 20;
+    }
+
+    if (x > GamePanel.WIDTH - 20) {
+        x = GamePanel.WIDTH - 20;
+    }
+}
 
     // Template method - subclasses define speed
     public final void move() {
