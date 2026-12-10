@@ -6,7 +6,7 @@ import java.awt.*;
  * Floating score popup that appears when an enemy is destroyed.
  * Fades out and moves upward over time.
  */
-public class ScorePopup {
+public class ScorePopup implements Effect {
     private float x, y;
     private int points;
     private long spawnTime;
@@ -21,15 +21,18 @@ public class ScorePopup {
         this.spawnTime = System.currentTimeMillis();
     }
 
+    @Override
     public void update() {
         // Move upward
         y -= RISE_SPEED;
     }
 
+    @Override
     public boolean isExpired() {
         return System.currentTimeMillis() - spawnTime > DURATION_MS;
     }
 
+    @Override
     public void draw(Graphics g) {
         if (isExpired()) return;
 

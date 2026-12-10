@@ -2,7 +2,7 @@ package game;
 
 import java.awt.*;
 
-public class LaserShot {
+public class LaserShot implements Effect {
     private float x1, y1;  // Start (plane center)
     private float x2, y2;  // End (enemy center)
     private long spawnTime;
@@ -17,6 +17,12 @@ public class LaserShot {
         this.spawnTime = System.currentTimeMillis();
     }
 
+    // The laser works from the clock (see draw), so there is nothing to update
+    @Override
+    public void update() {
+    }
+
+    @Override
     public boolean isExpired() {
         return System.currentTimeMillis() - spawnTime > DURATION;
     }
@@ -36,6 +42,7 @@ public class LaserShot {
         return alpha;
     }
 
+    @Override
     public void draw(Graphics g) {
         if (isExpired()) return;
 

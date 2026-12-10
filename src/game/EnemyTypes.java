@@ -40,6 +40,9 @@ public final class EnemyTypes {
         @Override
         protected int getScorePerLetter() { return 10; }
 
+        // Small, quick pop
+        @Override
+        protected int getParticleCount() { return 12; }
     }
 
     // ============================================================
@@ -74,6 +77,12 @@ public final class EnemyTypes {
         @Override
         protected int getScorePerLetter() { return 20; }
 
+        // Big explosion and a bonus, because it is hard to type
+        @Override
+        protected int getParticleCount() { return 35; }
+
+        @Override
+        protected int getBonusPoints() { return 50; }
     }
 
     // ============================================================
@@ -109,6 +118,9 @@ public final class EnemyTypes {
         @Override
         protected int getScorePerLetter() { return 15; }
 
+        // Small bonus for catching a moving target
+        @Override
+        protected int getBonusPoints() { return 20; }
 
         @Override
         protected void updateSway() {

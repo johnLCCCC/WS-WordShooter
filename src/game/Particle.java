@@ -6,7 +6,7 @@ import java.util.Random;
 /**
  * Single particle for explosion effects.
  */
-public class Particle {
+public class Particle implements Effect {
     private float x, y;
     private float vx, vy;
     private Color color;
@@ -29,6 +29,7 @@ public class Particle {
         this.vy = (float) Math.sin(angle) * speed;
     }
 
+    @Override
     public void update() {
         // Apply gravity and drag
         vy += GRAVITY;
@@ -39,10 +40,12 @@ public class Particle {
         y += vy;
     }
 
+    @Override
     public boolean isExpired() {
         return System.currentTimeMillis() - spawnTime > DURATION_MS;
     }
 
+    @Override
     public void draw(Graphics g) {
         if (isExpired()) return;
 

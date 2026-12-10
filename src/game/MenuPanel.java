@@ -87,9 +87,18 @@ public class MenuPanel extends JPanel{
         return settingsButton;
     }
 
-    static BufferedImage loadImage(String fileName) {
+    // Images already loaded are kept here, so each file is only read from disk once
+    private static final java.util.HashMap<String, BufferedImage> imageCache = new java.util.HashMap<>();
+
+    // synchronized: the loading screen loads images on a background thread
+    static synchronized BufferedImage loadImage(String fileName) {
+        if (imageCache.containsKey(fileName)) {
+            return imageCache.get(fileName);
+        }
         try {
-            return ImageIO.read(new File("src/assets/images/" + fileName));
+            BufferedImage image = ImageIO.read(new File("src/assets/images/" + fileName));
+            imageCache.put(fileName, image);
+            return image;
         }   catch (IOException e) {
                 System.out.println("Could Not load "+ fileName + e.getMessage());
                 return null;

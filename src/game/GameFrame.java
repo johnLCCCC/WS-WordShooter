@@ -13,6 +13,7 @@ public class GameFrame extends JFrame {
     private GamePanel gamePanel;
     private PausePanel pausePanel;
     private GameOverPanel gameOverPanel;
+    private SettingsPanel settingsPanel;
     private HighScoreManager highScoreManager;
     private SoundManager soundManager;
 
@@ -41,6 +42,7 @@ public class GameFrame extends JFrame {
         gamePanel = new GamePanel();
         pausePanel = new PausePanel();
         gameOverPanel = new GameOverPanel();
+        settingsPanel = new SettingsPanel();
 
         // Set game over callback
         gamePanel.setGameOverCallback(() -> showGameOver());
@@ -53,15 +55,22 @@ public class GameFrame extends JFrame {
         screens.add(gamePanel, "GAME");
         screens.add(pausePanel, "PAUSE");
         screens.add(gameOverPanel, "GAME_OVER");
+        screens.add(settingsPanel, "SETTINGS");
 
         // ===== MENU -> GAME =====
         menuPanel.getPlayButton().addActionListener(e -> {
             showGame();
         });
 
-        // ===== SETTINGS BUTTON (Menu) - placeholder =====
+        // ===== MENU -> SETTINGS =====
         menuPanel.getSettingsButton().addActionListener(e -> {
-            System.out.println("Settings clicked from menu");
+            settingsPanel.refreshVolume();
+            showCard("SETTINGS");
+        });
+
+        // ===== SETTINGS -> MENU =====
+        settingsPanel.getBackButton().addActionListener(e -> {
+            showCard("MENU");
         });
 
         // ===== PAUSE PANEL BUTTONS =====
@@ -125,6 +134,8 @@ public class GameFrame extends JFrame {
             pauseGame();
         } else if (isShowing("PAUSE")) {
             resumeGame();
+        } else if (isShowing("SETTINGS")) {
+            showCard("MENU");
         }
     }
 
@@ -161,6 +172,7 @@ public class GameFrame extends JFrame {
 
     private void showPause() {
         gamePanel.pauseGame();
+        pausePanel.refreshVolume();
         showCard("PAUSE");
         pausePanel.requestFocusInWindow();
     }

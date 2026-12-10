@@ -28,9 +28,8 @@ public class GameManager implements WaveManager.EnemySpawner {
 
     private Player player;
     private List<Enemy> enemies = new ArrayList<>();
-    private List<LaserShot> laserShots = new ArrayList<>();
-    private List<ScorePopup> scorePopups = new ArrayList<>();
-    private List<Particle> particles = new ArrayList<>();
+    // Lasers, score popups and particles all live in ONE list (polymorphism)
+    private List<Effect> effects = new ArrayList<>();
     private Random random = new Random();
 
     private int score = 0;
@@ -107,14 +106,12 @@ public class GameManager implements WaveManager.EnemySpawner {
     public void reset() {
         stop();
         enemies.clear();
-        laserShots.clear();
         activeTarget = null;
         score = 0;
         lives = INITIAL_LIVES;
         gameOver = false;
         paused = false;
-        scorePopups.clear();
-        particles.clear();
+        effects.clear();
         shakeStartTime = 0;
         shakeOffsetX = 0;
         shakeOffsetY = 0;
@@ -130,11 +127,8 @@ public class GameManager implements WaveManager.EnemySpawner {
         // Update screen shake
         updateScreenShake();
 
-        // Update score popups
-        updateScorePopups();
-
-        // Update particles
-        updateParticles();
+        // Update all effects (lasers, popups, particles)
+        updateEffects();
 
         // Update transition fade
         updateTransitionFade();
@@ -158,9 +152,6 @@ public class GameManager implements WaveManager.EnemySpawner {
         if (activeTarget != null && !enemies.contains(activeTarget)) {
             activeTarget = null;
         }
-
-        // Update laser shots - remove expired
-        laserShots.removeIf(laser -> laser.isExpired());
     }
 
     // Screen shake helper
@@ -189,21 +180,15 @@ public class GameManager implements WaveManager.EnemySpawner {
 
     // Score popup helpers
     private void addScorePopup(int x, int y, int points) {
-        scorePopups.add(new ScorePopup(x, y, points));
+        effects.add(new ScorePopup(x, y, points));
     }
 
-    private void updateScorePopups() {
-        for (ScorePopup popup : scorePopups) {
-            popup.update();
+    // One loop updates every kind of effect. We don't need to know which kind it is.
+    private void updateEffects() {
+        for (Effect effect : effects) {
+            effect.update();
         }
-        scorePopups.removeIf(popup -> popup.isExpired());
-    }
-
-    private void updateParticles() {
-        for (Particle p : particles) {
-            p.update();
-        }
-        particles.removeIf(p -> p.isExpired());
+        effects.removeIf(effect -> effect.isExpired());
     }
 
     private void updateTransitionFade() {
@@ -225,8 +210,7 @@ public class GameManager implements WaveManager.EnemySpawner {
     // Getters for view
     public int getShakeOffsetX() { return shakeOffsetX; }
     public int getShakeOffsetY() { return shakeOffsetY; }
-    public List<ScorePopup> getScorePopups() { return scorePopups; }
-    public List<Particle> getParticles() { return particles; }
+    public List<Effect> getEffects() { return effects; }
     public boolean isTransitionFading() { return transitionFadeStartTime != 0; }
     public boolean isTransitionFadingOut() { return transitionFadingOut; }
     public long getTransitionFadeStartTime() { return transitionFadeStartTime; }
@@ -383,15 +367,17 @@ public class GameManager implements WaveManager.EnemySpawner {
         fireLaser();
 
         if (target.isDestroyed()) {
-            score += target.getWord().length() * target.getScorePerLetter();
+            // Each enemy type can give a different bonus (polymorphism)
+            int points = target.getWord().length() * target.getScorePerLetter() + target.getBonusPoints();
+            score += points;
 
             // Add score popup at enemy center position
-            addScorePopup(getEnemyCenterX(target), target.getY(), target.getWord().length() * target.getScorePerLetter());
+            addScorePopup(getEnemyCenterX(target), target.getY(), points);
 
-            // Add explosion particles at enemy position
+            // Add explosion particles at enemy position (each type has its own amount)
             Color enemyColor = target.getColor();
-            for (int i = 0; i < 20; i++) {
-                particles.add(new Particle(getEnemyCenterX(target), target.getY(), enemyColor));
+            for (int i = 0; i < target.getParticleCount(); i++) {
+                effects.add(new Particle(getEnemyCenterX(target), target.getY(), enemyColor));
             }
 
             // Sound effect
@@ -441,7 +427,7 @@ public class GameManager implements WaveManager.EnemySpawner {
         int endX = getEnemyCenterX(activeTarget);
         int endY = activeTarget.getY();
 
-        laserShots.add(new LaserShot(startX, startY, endX, endY));
+        effects.add(new LaserShot(startX, startY, endX, endY));
         // Sound effect
         SoundManager.getInstance().playLaser();
     }
@@ -453,10 +439,6 @@ public class GameManager implements WaveManager.EnemySpawner {
 
     public List<Enemy> getEnemies() {
         return enemies;
-    }
-
-    public List<LaserShot> getLaserShots() {
-        return laserShots;
     }
 
     public int getScore() {

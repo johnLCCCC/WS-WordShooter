@@ -153,4 +153,8 @@ public abstract class Enemy {
     protected abstract double getSpeed();
     protected abstract Color getColor();
     protected abstract int getScorePerLetter();
+
+    // Methods with a default. Subclasses CAN override them to behave differently.
+    protected int getParticleCount() { return 20; }   // size of the explosion
+    protected int getBonusPoints() { return 0; }      // extra points when destroyed
 }
