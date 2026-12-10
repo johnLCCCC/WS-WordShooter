@@ -41,9 +41,6 @@ public class ScorePopup {
         if (alpha < 0) alpha = 0;
         if (alpha > 255) alpha = 255;
 
-        // Scale up slightly then down (pop effect)
-        float scale = 1.0f + 0.3f * (1.0f - progress);
-
         g.setFont(POPUP_FONT);
         FontMetrics fm = g.getFontMetrics();
 

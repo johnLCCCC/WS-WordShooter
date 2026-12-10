@@ -17,7 +17,6 @@ public class MenuPanel extends JPanel{
     private int planeSpeed = 2;   // positive = right, negative = left
     private int planeY = 2;
     private int planeSpeedY = 1;   // positive = down, negative = up
-    private java.util.Random random = new java.util.Random();
 
     // Cache font to avoid creating new objects every frame
     private static final Font HIGH_SCORE_FONT = new Font("Monospaced", Font.BOLD, 24);

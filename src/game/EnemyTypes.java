@@ -16,9 +16,10 @@ public final class EnemyTypes {
     // ============================================================
     public static class FlashEnemy extends Enemy {
         private static final String[] WORDS = {
-            "run", "fly", "zip", "dash", "rush", "bolt", "dart", "snap",
-            "jet", "zip", "whoosh", "vroom", "swift", "quick", "speed",
-            "race", "blast", "rocket", "laser", "beam", "pulse", "ray"
+            "int", "char", "new", "try", "map", "set",
+            "get", "run", "add", "obj", "oop", "ref",
+            "key", "val", "str", "num", "arr", "for",
+            "if", "else", "do", "int", "var", "sum", "while"
         };
         private static final Random random = new Random();
 
@@ -46,11 +47,13 @@ public final class EnemyTypes {
     // ============================================================
     public static class SlowEnemy extends Enemy {
         private static final String[] WORDS = {
-            "turbulence", "interceptor", "navigation", "altitude", "avionics",
-            "afterburner", "stall", "maneuver", "throttle", "airspeed",
-            "heading", "pitch", "yaw", "roll", "climb", "descent",
-            "approach", "departure", "holding", "vector", "radar",
-            "transponder", "squawk", "clearance", "taxiway", "runway"
+            "encapsulation", "polymorphism", "inheritance", "abstraction",
+            "constructor", "instantiation", "overloading",
+            "overriding", "association",
+            "interface", "abstract", "superclass", "subclass",
+            "accessmodifier", "datamember", "methodbinding", "implementation",
+            "initialization", "dependency", "declaration", "inheritance",
+            "hierarchy"
         };
         private static final Random random = new Random();
 
@@ -78,11 +81,12 @@ public final class EnemyTypes {
     // ============================================================
     public static class MovingEnemy extends Enemy {
         private static final String[] WORDS = {
-            "compile", "debug", "kernel", "syntax", "binary", "recursive",
-            "iterate", "pointer", "buffer", "cache", "thread", "mutex",
-            "socket", "packet", "protocol", "router", "firewall", "encrypt",
-            "decrypt", "hash", "array", "queue", "stack", "graph", "tree",
-            "pixel", "shader", "render", "frame", "vertex", "shader"
+            "object", "class", "method", "field", "attribute",
+            "instance", "package", "private", "public", "protected",
+            "static", "final", "extends", "implements", "override",
+            "overload", "getter", "setter", "this", "super",
+            "return", "void", "parameter", "argument", "reference",
+            "modifier", "accessor", "variable"
         };
         private static final Random random = new Random();
         private static final double SWAY_SPEED = 1.2;
