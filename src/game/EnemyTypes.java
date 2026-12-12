@@ -16,9 +16,10 @@ public final class EnemyTypes {
     // ============================================================
     public static class FlashEnemy extends Enemy {
         private static final String[] WORDS = {
-            "run", "fly", "zip", "dash", "rush", "bolt", "dart", "snap",
-            "jet", "zip", "whoosh", "vroom", "swift", "quick", "speed",
-            "race", "blast", "rocket", "laser", "beam", "pulse", "ray"
+            "int", "char", "new", "try", "map" ,
+            "get", "run", "add", "obj", "oop",
+            "key", "str", "num", "arr", "for",
+            "if", "else", "do", "int", "var", "sum", "while"
         };
         private static final Random random = new Random();
 
@@ -39,6 +40,9 @@ public final class EnemyTypes {
         @Override
         protected int getScorePerLetter() { return 10; }
 
+        // Small, quick pop
+        @Override
+        protected int getParticleCount() { return 12; }
     }
 
     // ============================================================
@@ -46,11 +50,13 @@ public final class EnemyTypes {
     // ============================================================
     public static class SlowEnemy extends Enemy {
         private static final String[] WORDS = {
-            "turbulence", "interceptor", "navigation", "altitude", "avionics",
-            "afterburner", "stall", "maneuver", "throttle", "airspeed",
-            "heading", "pitch", "yaw", "roll", "climb", "descent",
-            "approach", "departure", "holding", "vector", "radar",
-            "transponder", "squawk", "clearance", "taxiway", "runway"
+            "encapsulation", "polymorphism", "inheritance", "abstraction",
+            "constructor", "instantiation", "overloading",
+            "overriding",
+            "interface", "abstract", "superclass", "subclass",
+            "accessmodifier", "methodbinding", "implementation",
+            "initialization", "declaration", "inheritance",
+            "hierarchy"
         };
         private static final Random random = new Random();
 
@@ -71,6 +77,12 @@ public final class EnemyTypes {
         @Override
         protected int getScorePerLetter() { return 20; }
 
+        // Big explosion and a bonus, because it is hard to type
+        @Override
+        protected int getParticleCount() { return 35; }
+
+        @Override
+        protected int getBonusPoints() { return 50; }
     }
 
     // ============================================================
@@ -78,11 +90,12 @@ public final class EnemyTypes {
     // ============================================================
     public static class MovingEnemy extends Enemy {
         private static final String[] WORDS = {
-            "compile", "debug", "kernel", "syntax", "binary", "recursive",
-            "iterate", "pointer", "buffer", "cache", "thread", "mutex",
-            "socket", "packet", "protocol", "router", "firewall", "encrypt",
-            "decrypt", "hash", "array", "queue", "stack", "graph", "tree",
-            "pixel", "shader", "render", "frame", "vertex", "shader"
+            "object", "class", "method", "field", "attribute",
+            "instance", "package", "private", "public", "protected",
+            "static", "final", "extends", "implements", "override",
+            "overload", "getter", "setter", "this", "super",
+            "return", "void", "parameter", "argument", "reference",
+            "modifier", "accessor", "variable"
         };
         private static final Random random = new Random();
         private static final double SWAY_SPEED = 1.2;
@@ -105,24 +118,31 @@ public final class EnemyTypes {
         @Override
         protected int getScorePerLetter() { return 15; }
 
+        // Small bonus for catching a moving target
+        @Override
+        protected int getBonusPoints() { return 20; }
 
         @Override
         protected void updateSway() {
-            swayOffset += SWAY_SPEED * swayDirection;
-            if (Math.abs(swayOffset) >= SWAY_AMPLITUDE) {
-                swayDirection *= -1;
-                swayOffset = Math.copySign(SWAY_AMPLITUDE, swayOffset);
-            }
-            // Move sideways
-            x += swayDirection * SWAY_SPEED;
+            // 1. Update how far we have swayed from the center
+            swayOffset = swayOffset + (SWAY_SPEED * swayDirection);
 
-            // Stay within the screen
-            if (x < 20) {
-                x = 20;
+            // 2. If we drifted too far right, clamp to the edge and reverse left
+            if (swayOffset >= SWAY_AMPLITUDE) {
+                swayOffset = SWAY_AMPLITUDE;
+                swayDirection = -1;
             }
-            if (x > GamePanel.WIDTH - 20) {
-                x = GamePanel.WIDTH - 20;
+
+            // 3. If we drifted too far left, clamp to the edge and reverse right
+            if (swayOffset <= -SWAY_AMPLITUDE) {
+                swayOffset = -SWAY_AMPLITUDE;
+                swayDirection = 1;
             }
+
+            // 4. Move the enemy sideways
+            double moveAmount = swayDirection * SWAY_SPEED;
+            moveHorizontally(moveAmount);
         }
+    
     }
 }

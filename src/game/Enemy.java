@@ -3,9 +3,11 @@ package game;
 import java.awt.*;
 
 public abstract class Enemy {
-    protected String word;
-    protected double x, y;
-    protected int typed = 0;
+    
+    private String word;
+    private double x, y;
+    private int typed = 0;
+
     protected double swayOffset = 0;
     protected double swayDirection = 1;
     private double speedMultiplier = 1.0;
@@ -22,6 +24,12 @@ public abstract class Enemy {
         this.word = word;
         this.x = x;
         this.y = 0;
+    }
+
+    protected final void moveHorizontally(double amount) {
+        x += amount;
+        if (x < 20) x = 20;
+        if (x > GamePanel.WIDTH - 20) x = GamePanel.WIDTH - 20;
     }
 
     // Template method - subclasses define speed
@@ -45,45 +53,32 @@ public abstract class Enemy {
         g.setFont(ENEMY_FONT);
         FontMetrics fm = g.getFontMetrics();
 
-        // Check if flash is active
-        boolean flashActive = flashStartTime != 0;
-        if (flashActive) {
-            long elapsed = System.currentTimeMillis() - flashStartTime;
-            if (elapsed >= FLASH_DURATION_MS) {
-                flashStartTime = 0; // Expire flash
-                flashActive = false;
-            }
-        }
+        // The flash lasts a short time after a key press
+        boolean flashActive = flashStartTime != 0
+                && System.currentTimeMillis() - flashStartTime < FLASH_DURATION_MS;
+        if (!flashActive) flashStartTime = 0;
 
-        // Draw typed portion in enemy's color
+        Color flashColor = flashCorrect ? new Color(0, 255, 0) : new Color(255, 0, 0);
+        int typedWidth = fm.stringWidth(word.substring(0, typed));
+
+        // Typed part in the enemy's color (or the flash color)
         if (typed > 0) {
-            Color typedColor = getColor();
-            if (flashActive) {
-                typedColor = flashCorrect ? new Color(0, 255, 0) : new Color(255, 0, 0);
-            }
-            g.setColor(typedColor);
+            g.setColor(flashActive ? flashColor : getColor());
             g.drawString(word.substring(0, typed), x, y);
         }
 
-        // Draw remaining portion in white (or flash color for next letter)
+        // Remaining part in white; the next letter takes the flash color
         if (typed < word.length()) {
-            if (flashActive && typed < word.length()) {
-                // Flash the next character
-                g.setColor(flashCorrect ? new Color(0, 255, 0) : new Color(255, 0, 0));
-                g.drawString(word.substring(typed, typed + 1), x + (typed > 0 ? fm.stringWidth(word.substring(0, typed)) : 0), y);
-
-                // Rest of word in white
-                g.setColor(Color.WHITE);
-                int nextCharWidth = fm.stringWidth(word.substring(typed, typed + 1));
-                int typedWidth = (typed > 0) ? fm.stringWidth(word.substring(0, typed)) : 0;
-                if (typed + 1 < word.length()) {
-                    g.drawString(word.substring(typed + 1), x + typedWidth + nextCharWidth, y);
-                }
-            } else {
-                g.setColor(Color.WHITE);
-                int typedWidth = (typed > 0) ? fm.stringWidth(word.substring(0, typed)) : 0;
-                g.drawString(word.substring(typed), x + typedWidth, y);
+            String rest = word.substring(typed);
+            int restX = x + typedWidth;
+            if (flashActive) {
+                g.setColor(flashColor);
+                g.drawString(rest.substring(0, 1), restX, y);
+                restX += fm.stringWidth(rest.substring(0, 1));
+                rest = rest.substring(1);
             }
+            g.setColor(Color.WHITE);
+            g.drawString(rest, restX, y);
         }
 
         // Active target highlight: enemy's color underline
@@ -113,20 +108,12 @@ public abstract class Enemy {
 
 
     //getters
-    public final int getY() { 
-        return (int) y; 
-    }
+    public final int getY() { return (int) y; }
 
-    public final int getX() { 
-        return (int) x; 
-    }
-    public final String getWord() { 
-        return word; 
-    }
+    public final int getX() { return (int) x; }
+    public final String getWord() { return word; }
 
-    public final int getTypedCount() { 
-        return typed; 
-    }
+    public final int getTypedCount() { return typed; }
 
     public final void setX(int newX) { 
         x = newX; 
@@ -140,4 +127,8 @@ public abstract class Enemy {
     protected abstract double getSpeed();
     protected abstract Color getColor();
     protected abstract int getScorePerLetter();
+
+    // Methods with a default. Subclasses CAN override them to behave differently.
+    protected int getParticleCount() { return 20; }   // size of the explosion
+    protected int getBonusPoints() { return 0; }      // extra points when destroyed
 }

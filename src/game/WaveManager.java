@@ -21,7 +21,7 @@ public class WaveManager {
     private Random random = new Random();
 
     public interface EnemySpawner {
-        void spawnEnemy(WaveConfig config, int x, String type);
+        void spawnEnemy(WaveConfig config, String type);
         int getActiveEnemyCount();
     }
 
@@ -35,10 +35,7 @@ public class WaveManager {
     }
 
     public void start() {
-        currentWave = 1;
-        enemiesSpawnedThisWave = 0;
-        currentConfig = WaveConfig.get(currentWave);
-        waveTransitionActive = false;
+        reset();
     }
 
     public void reset() {
@@ -78,18 +75,16 @@ public class WaveManager {
     }
 
     private void spawnEnemy() {
-        // Determine enemy type based on wave config probabilities
         double r = random.nextDouble();
-        int x = 20 + random.nextInt(GamePanel.WIDTH - 120);
 
+        String type = "MOVING";
         if (r < currentConfig.flashChance) {
-            enemySpawner.spawnEnemy(currentConfig, x, "FLASH");
+            type = "FLASH";
         } else if (r < currentConfig.flashChance + currentConfig.slowChance) {
-            enemySpawner.spawnEnemy(currentConfig, x, "SLOW");
-        } else {
-            enemySpawner.spawnEnemy(currentConfig, x, "MOVING");
+            type = "SLOW";
         }
 
+        enemySpawner.spawnEnemy(currentConfig, type);
         enemiesSpawnedThisWave++;
     }
 
@@ -113,15 +108,9 @@ public class WaveManager {
         }
     }
 
-    public boolean isInTransition() {
-        return waveTransitionActive;
-    }
+    public boolean isInTransition() { return waveTransitionActive; }
 
-    public int getCurrentWave() {
-        return currentWave;
-    }
+    public int getCurrentWave() { return currentWave; }
 
-    public String getTransitionText() {
-        return "WAVE " + currentWave;
-    }
+    public String getTransitionText() { return "WAVE " + currentWave; }
 }

@@ -7,6 +7,7 @@ import javax.swing.*;
 public class PausePanel extends JPanel {
     private JButton continueButton;
     private JButton exitButton;
+    private VolumePanel volumePanel;
     private BufferedImage background;
 
     // Cache font to avoid creating new objects every frame
@@ -18,16 +19,21 @@ public class PausePanel extends JPanel {
 
         background = MenuPanel.loadImage("menuBG.png");
 
+        // Volume sliders (same ones as the Settings screen)
+        volumePanel = new VolumePanel();
+        volumePanel.setBounds(90, 215, volumePanel.getWidth(), volumePanel.getHeight());
+        add(volumePanel);
+
         // Continue button
         continueButton = MenuPanel.createButton("continueBTN.png", 200);
-        continueButton.setBounds((GamePanel.WIDTH - continueButton.getWidth()) / 2, 300,
+        continueButton.setBounds((GamePanel.WIDTH - continueButton.getWidth()) / 2, 430,
                                  continueButton.getWidth(), continueButton.getHeight());
         continueButton.addActionListener(e -> SoundManager.getInstance().playClick());
         add(continueButton);
 
         // Exit button
         exitButton = MenuPanel.createButton("exitBTN.png", 200);
-        exitButton.setBounds((GamePanel.WIDTH - exitButton.getWidth()) / 2, 380,
+        exitButton.setBounds((GamePanel.WIDTH - exitButton.getWidth()) / 2, 510,
                              exitButton.getWidth(), exitButton.getHeight());
         exitButton.addActionListener(e -> SoundManager.getInstance().playClick());
         add(exitButton);
@@ -35,6 +41,9 @@ public class PausePanel extends JPanel {
 
     public JButton getContinueButton() { return continueButton; }
     public JButton getExitButton() { return exitButton; }
+
+    // Makes the sliders match the current volume
+    public void refreshVolume() { volumePanel.refresh(); }
 
     @Override
     protected void paintComponent(Graphics g) {

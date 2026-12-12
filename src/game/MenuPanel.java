@@ -17,7 +17,6 @@ public class MenuPanel extends JPanel{
     private int planeSpeed = 2;   // positive = right, negative = left
     private int planeY = 2;
     private int planeSpeedY = 1;   // positive = down, negative = up
-    private java.util.Random random = new java.util.Random();
 
     // Cache font to avoid creating new objects every frame
     private static final Font HIGH_SCORE_FONT = new Font("Monospaced", Font.BOLD, 24);
@@ -48,12 +47,8 @@ public class MenuPanel extends JPanel{
         add(highScoreLabel);
 
         // Button click sound effects
-        playButton.addActionListener(e -> {
-            SoundManager.getInstance().playClick();
-        });
-        settingsButton.addActionListener(e -> {
-            SoundManager.getInstance().playClick();
-        });
+        playButton.addActionListener(e -> SoundManager.getInstance().playClick());
+        settingsButton.addActionListener(e -> SoundManager.getInstance().playClick());
 
         planeRight = loadImage("planeModel_right.png");
         planeLeft = loadImage("planeModel_left.png");
@@ -88,13 +83,29 @@ public class MenuPanel extends JPanel{
         return settingsButton;
     }
 
-    static BufferedImage loadImage(String fileName) {
+    // Images already loaded are kept here, so each file is only read from disk once
+    private static final java.util.HashMap<String, BufferedImage> imageCache = new java.util.HashMap<>();
+
+    // synchronized: the loading screen loads images on a background thread
+    static synchronized BufferedImage loadImage(String fileName) {
+        if (imageCache.containsKey(fileName)) {
+            return imageCache.get(fileName);
+        }
         try {
-            return ImageIO.read(new File("src/assets/images/" + fileName));
+            BufferedImage image = ImageIO.read(new File("src/assets/images/" + fileName));
+            imageCache.put(fileName, image);
+            return image;
         }   catch (IOException e) {
                 System.out.println("Could Not load "+ fileName + e.getMessage());
                 return null;
         }
+    }
+
+    // Loads an image and scales it to the given size (null if the file is missing)
+    private static ImageIcon loadIcon(String fileName, int width, int height) {
+        BufferedImage image = loadImage(fileName);
+        if (image == null) return null;
+        return new ImageIcon(image.getScaledInstance(width, height, Image.SCALE_SMOOTH));
     }
 
     // Makes a button that shows only the image (with pressed & hover state support)
@@ -107,35 +118,17 @@ public class MenuPanel extends JPanel{
         // Keep the image's shape so it doesn't look stretched
         int height = normalImg.getHeight() * width / normalImg.getWidth();
 
-        // Normal icon
-        Image normalScaled = normalImg.getScaledInstance(width, height, Image.SCALE_SMOOTH);
-        ImageIcon normalIcon = new ImageIcon(normalScaled);
+        JButton button = new JButton(loadIcon(fileName, width, height));
 
-        // Pressed icon (looks for fileName with _pressed suffix, e.g. playBTN_pressed.png)
-        String pressedFileName = fileName.replace(".png", "_pressed.png");
-        BufferedImage pressedImg = loadImage(pressedFileName);
-        ImageIcon pressedIcon = null;
-        if (pressedImg != null) {
-            Image pressedScaled = pressedImg.getScaledInstance(width, height, Image.SCALE_SMOOTH);
-            pressedIcon = new ImageIcon(pressedScaled);
-        }
-
-        // Hover icon (looks for fileName with _hover suffix, e.g. playBTN_hover.png)
-        String hoverFileName = fileName.replace(".png", "_hover.png");
-        BufferedImage hoverImg = loadImage(hoverFileName);
-        ImageIcon hoverIcon = null;
-        if (hoverImg != null) {
-            Image hoverScaled = hoverImg.getScaledInstance(width, height, Image.SCALE_SMOOTH);
-            hoverIcon = new ImageIcon(hoverScaled);
-        }
-
-        JButton button = new JButton(normalIcon);
+        // Pressed and hover pictures use the file name + _pressed / _hover (e.g. playBTN_pressed.png)
+        ImageIcon pressedIcon = loadIcon(fileName.replace(".png", "_pressed.png"), width, height);
         if (pressedIcon != null) {
-            button.setPressedIcon(pressedIcon);  // Swing handles pressed state automatically
+            button.setPressedIcon(pressedIcon);
         }
+        ImageIcon hoverIcon = loadIcon(fileName.replace(".png", "_hover.png"), width, height);
         if (hoverIcon != null) {
-            button.setRolloverIcon(hoverIcon);   // Swing handles hover state automatically
-            button.setRolloverEnabled(true);     // Enable rollover
+            button.setRolloverIcon(hoverIcon);
+            button.setRolloverEnabled(true);
         }
 
         button.setBounds(0, 0, width, height);

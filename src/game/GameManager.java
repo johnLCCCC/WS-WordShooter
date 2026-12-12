@@ -1,8 +1,6 @@
 package game;
 
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -28,9 +26,8 @@ public class GameManager implements WaveManager.EnemySpawner {
 
     private Player player;
     private List<Enemy> enemies = new ArrayList<>();
-    private List<LaserShot> laserShots = new ArrayList<>();
-    private List<ScorePopup> scorePopups = new ArrayList<>();
-    private List<Particle> particles = new ArrayList<>();
+    // Lasers, score popups and particles all live in ONE list (polymorphism)
+    private List<Effect> effects = new ArrayList<>();
     private Random random = new Random();
 
     private int score = 0;
@@ -80,13 +77,10 @@ public class GameManager implements WaveManager.EnemySpawner {
         waveManager.start();
 
         // Main game loop (~60 FPS)
-        gameTimer = new Timer(16, new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (!paused && !gameOver) {
-                    update();
-                    view.repaint();
-                }
+        gameTimer = new Timer(16, e -> {
+            if (!paused && !gameOver) {
+                update();
+                view.repaint();
             }
         });
         gameTimer.start();
@@ -107,14 +101,12 @@ public class GameManager implements WaveManager.EnemySpawner {
     public void reset() {
         stop();
         enemies.clear();
-        laserShots.clear();
         activeTarget = null;
         score = 0;
         lives = INITIAL_LIVES;
         gameOver = false;
         paused = false;
-        scorePopups.clear();
-        particles.clear();
+        effects.clear();
         shakeStartTime = 0;
         shakeOffsetX = 0;
         shakeOffsetY = 0;
@@ -130,11 +122,8 @@ public class GameManager implements WaveManager.EnemySpawner {
         // Update screen shake
         updateScreenShake();
 
-        // Update score popups
-        updateScorePopups();
-
-        // Update particles
-        updateParticles();
+        // Update all effects (lasers, popups, particles)
+        updateEffects();
 
         // Update transition fade
         updateTransitionFade();
@@ -144,23 +133,26 @@ public class GameManager implements WaveManager.EnemySpawner {
             enemy.move();
         }
 
-        // Check enemies reaching bottom
-        List<Enemy> toRemove = new ArrayList<>();
-        for (Enemy enemy : enemies) {
-            if (enemy.getY() > GamePanel.HEIGHT) {
-                toRemove.add(enemy);
+        // Check if any enemies reached the bottom of the screen
+        for (int i = enemies.size() - 1; i >= 0; i--) {
+            Enemy current = enemies.get(i);
+
+            boolean reachedBottom = current.getY() > GamePanel.HEIGHT;
+            if (reachedBottom) {
+                enemies.remove(i);
                 loseLife();
             }
         }
-        enemies.removeAll(toRemove);
 
-        // If active target was removed (reached bottom), clear it
-        if (activeTarget != null && !enemies.contains(activeTarget)) {
-            activeTarget = null;
+        // Clear the active target if it is no longer on screen
+        if (activeTarget != null) {
+            boolean targetStillExists = enemies.contains(activeTarget);
+
+            if (!targetStillExists) {
+                activeTarget = null;
+            }
         }
 
-        // Update laser shots - remove expired
-        laserShots.removeIf(laser -> laser.isExpired());
     }
 
     // Screen shake helper
@@ -187,23 +179,12 @@ public class GameManager implements WaveManager.EnemySpawner {
         shakeOffsetY = (int) (random.nextFloat() * currentIntensity * 2 - currentIntensity);
     }
 
-    // Score popup helpers
-    private void addScorePopup(int x, int y, int points) {
-        scorePopups.add(new ScorePopup(x, y, points));
-    }
-
-    private void updateScorePopups() {
-        for (ScorePopup popup : scorePopups) {
-            popup.update();
+    // One loop updates every kind of effect. We don't need to know which kind it is.
+    private void updateEffects() {
+        for (Effect effect : effects) {
+            effect.update();
         }
-        scorePopups.removeIf(popup -> popup.isExpired());
-    }
-
-    private void updateParticles() {
-        for (Particle p : particles) {
-            p.update();
-        }
-        particles.removeIf(p -> p.isExpired());
+        effects.removeIf(effect -> effect.isExpired());
     }
 
     private void updateTransitionFade() {
@@ -225,8 +206,7 @@ public class GameManager implements WaveManager.EnemySpawner {
     // Getters for view
     public int getShakeOffsetX() { return shakeOffsetX; }
     public int getShakeOffsetY() { return shakeOffsetY; }
-    public List<ScorePopup> getScorePopups() { return scorePopups; }
-    public List<Particle> getParticles() { return particles; }
+    public List<Effect> getEffects() { return effects; }
     public boolean isTransitionFading() { return transitionFadeStartTime != 0; }
     public boolean isTransitionFadingOut() { return transitionFadingOut; }
     public long getTransitionFadeStartTime() { return transitionFadeStartTime; }
@@ -234,7 +214,7 @@ public class GameManager implements WaveManager.EnemySpawner {
 
     // WaveManager.EnemySpawner implementation
     @Override
-    public void spawnEnemy(WaveConfig config, int x, String type) {
+    public void spawnEnemy(WaveConfig config, String type) {
         Enemy newEnemy = createEnemyByType(type, 0);
         newEnemy.setSpeedMultiplier(config.speedMultiplier);
 
@@ -280,7 +260,7 @@ public class GameManager implements WaveManager.EnemySpawner {
         return count;
     }
 
-        // Starts the fade between waves
+    // Starts the fade between waves
     private void startTransitionFade() {
         transitionFadeStartTime = System.currentTimeMillis();
         transitionFadingOut = true;
@@ -293,7 +273,7 @@ public class GameManager implements WaveManager.EnemySpawner {
 
     private int getEnemyCenterX(Enemy enemy) {
         return enemy.getX() + getEnemyWidth(enemy) / 2;
-    }   
+    }
 
     // Helper to create enemy by type
     private Enemy createEnemyByType(String type, int x) {
@@ -320,93 +300,97 @@ public class GameManager implements WaveManager.EnemySpawner {
         }
     }
 
-    public void onKeyTyped(char c) {
-        if (paused || gameOver) return;
+    // True if c is the next letter this enemy is waiting for (ignores upper/lower case)
+    private boolean matchesNextChar(Enemy e, char c) {
+        if (e.getTypedCount() >= e.getWord().length()) return false;
+        char nextChar = e.getWord().charAt(e.getTypedCount());
+        return Character.toLowerCase(nextChar) == Character.toLowerCase(c);
+    }
 
-        // If we have an active target with progress, LOCK to it
-        if (activeTarget != null && !activeTarget.isDestroyed() && activeTarget.getTypedCount() > 0) {
-            // Verify the keystroke matches the locked target's next character
-            char nextChar = activeTarget.getWord().charAt(activeTarget.getTypedCount());
-            if (Character.toLowerCase(nextChar) != Character.toLowerCase(c)) {
-                activeTarget.triggerFlash(false); // Wrong key - red flash on target
-                return; // Wrong key for locked target - ignore
-            }
-            processKeystroke(activeTarget, c);
+    public void onKeyTyped(char c) {
+        if (paused || gameOver) {
             return;
         }
 
-        // No locked target - find a new one to start
-        List<Enemy> candidates = new ArrayList<>();
-        for (Enemy e : enemies) {
-            if (!e.isDestroyed() && e.getTypedCount() < e.getWord().length()) {
-                char nextChar = e.getWord().charAt(e.getTypedCount());
-                if (Character.toLowerCase(nextChar) == Character.toLowerCase(c)) {
-                    candidates.add(e);
-                }
+        // 1. Check if we are already locked onto an enemy
+        boolean hasActiveTarget = activeTarget != null 
+                            && !activeTarget.isDestroyed() 
+                            && activeTarget.getTypedCount() > 0;
+
+        if (hasActiveTarget) {
+            if (matchesNextChar(activeTarget, c)) {
+                processKeystroke(activeTarget, c);
+            } else {
+                activeTarget.triggerFlash(false); // Wrong key: flash red
             }
+            return;
         }
 
-        if (candidates.isEmpty()) {
-            // No matching enemy - could trigger flash on nearest enemy or just ignore
-            return; // No matching enemy - ignore keystroke
-        }
+        // 2. If not locked on, find the lowest matching enemy
+        Enemy lowest = null;
 
-        // Select the lowest enemy (closest to bottom) among matches
-        activeTarget = null;
-        int lowestY = -1;
-        for (Enemy e : candidates) {
-            if (e.getY() > lowestY) {
-                lowestY = e.getY();
-                activeTarget = e;
+        for (int i = 0; i < enemies.size(); i++) {
+            Enemy current = enemies.get(i);
+
+            // Skip destroyed enemies or ones that don't start with the typed letter
+            if (current.isDestroyed() || !matchesNextChar(current, c)) {
+                continue;
             }
-        }
 
-        if (activeTarget == null) return;
-
-        // Start typing the new target
-        processKeystroke(activeTarget, c);
+            // Keep track of the enemy closest to the bottom (highest Y value)
+            if (lowest == null || current.getY() > lowest.getY()) {
+                lowest = current;
+            }
     }
 
-    private boolean processKeystroke(Enemy target, char c) {
-        if (target == null || target.isDestroyed()) return false;
+    // 3. Lock onto the enemy and process the hit (if we found one)
+    if (lowest != null) {
+        activeTarget = lowest;
+        processKeystroke(lowest, c);
+    }
+}
 
-        // Verify the keystroke matches the target's next character
-        char nextChar = target.getWord().charAt(target.getTypedCount());
-        if (Character.toLowerCase(nextChar) != Character.toLowerCase(c)) {
-            return false; // Wrong key
-        }
-
-        // Correct key for target
+    // Types one letter into the target. If that finishes the word, destroy the enemy.
+    private void processKeystroke(Enemy target, char c) {
+        // 1. Hit the enemy with the typed letter
         target.type(c);
-
-        // Fire laser for correct keystroke
         fireLaser();
 
-        if (target.isDestroyed()) {
-            score += target.getWord().length() * target.getScorePerLetter();
-
-            // Add score popup at enemy center position
-            addScorePopup(getEnemyCenterX(target), target.getY(), target.getWord().length() * target.getScorePerLetter());
-
-            // Add explosion particles at enemy position
-            Color enemyColor = target.getColor();
-            for (int i = 0; i < 20; i++) {
-                particles.add(new Particle(getEnemyCenterX(target), target.getY(), enemyColor));
-            }
-
-            // Sound effect
-            SoundManager.getInstance().playEnemyDestroy();
-
-            enemies.remove(target);
-            if (activeTarget == target) {
-                activeTarget = null;
-            }
-            // Screen shake when enemy destroyed
-            triggerScreenShake();
-            return true; // Target destroyed
+        // 2. If the enemy is still alive, stop here
+        if (!target.isDestroyed()) {
+            return;
         }
-        return false;
+
+        // 3. Calculate and add the points
+        int wordLength = target.getWord().length();
+        int letterPoints = wordLength * target.getScorePerLetter();
+        int totalPoints = letterPoints + target.getBonusPoints();
+        score = score + totalPoints;
+
+        // 4. Create the score popup and explosion particles
+        int centerX = getEnemyCenterX(target);
+        int enemyY = target.getY();
+
+        ScorePopup popup = new ScorePopup(centerX, enemyY, totalPoints);
+        effects.add(popup);
+
+        int particleCount = target.getParticleCount();
+        for (int i = 0; i < particleCount; i++) {
+            Particle p = new Particle(centerX, enemyY, target.getColor());
+            effects.add(p);
+        }
+
+        // 5. Play sound, remove the enemy, and shake the screen
+        SoundManager.getInstance().playEnemyDestroy();
+        enemies.remove(target);
+
+        if (activeTarget == target) {
+            activeTarget = null;
+        }
+
+        triggerScreenShake();
     }
+
 
     private void loseLife() {
         lives--;
@@ -424,67 +408,35 @@ public class GameManager implements WaveManager.EnemySpawner {
     private void fireLaser() {
         if (activeTarget == null) return;
 
-        // Trigger plane tilt based on enemy horizontal position
-        int targetX = getEnemyCenterX(activeTarget);
-        int planeCenterX = player.getCenterX();
-        if (targetX < planeCenterX) {
+        // Tilt the plane toward the enemy, then shoot from the nose of the plane
+        int endX = getEnemyCenterX(activeTarget);
+        if (endX < player.getCenterX()) {
             player.tiltLeft();
         } else {
             player.tiltRight();
         }
 
-        // Laser from Nose of plane
-        int startX = player.getNoseX();
-        int startY = player.getNoseY();
-
-        // Enemy center (laser target)
-        int endX = getEnemyCenterX(activeTarget);
-        int endY = activeTarget.getY();
-
-        laserShots.add(new LaserShot(startX, startY, endX, endY));
-        // Sound effect
+        effects.add(new LaserShot(player.getNoseX(), player.getNoseY(), endX, activeTarget.getY()));
         SoundManager.getInstance().playLaser();
     }
 
     // Getters for view
-    public Player getPlayer() {
-        return player;
-    }
+    public Player getPlayer() { return player; }
 
-    public List<Enemy> getEnemies() {
-        return enemies;
-    }
+    public List<Enemy> getEnemies() { return enemies; }
 
-    public List<LaserShot> getLaserShots() {
-        return laserShots;
-    }
+    public int getScore() { return score; }
 
-    public int getScore() {
-        return score;
-    }
+    public int getLives() { return lives; }
 
-    public int getLives() {
-        return lives;
-    }
+    public int getWave() { return waveManager.getCurrentWave(); }
 
-    public int getWave() {
-        return waveManager.getCurrentWave();
-    }
+    public boolean isGameOver() { return gameOver; }
+    public boolean isPaused() { return paused; }
 
-    public boolean isGameOver() {
-        return gameOver;
-    }
-    public boolean isPaused() {
-        return paused;
-    }
+    public boolean isInWaveTransition() { return waveManager.isInTransition(); }
 
-    public boolean isInWaveTransition() {
-        return waveManager.isInTransition();
-    }
-
-    public String getWaveTransitionText() {
-        return waveManager.getTransitionText();
-    }
+    public String getWaveTransitionText() { return waveManager.getTransitionText(); }
     // For rendering: indicate which enemy is the active target
     public Enemy getActiveTarget() { return activeTarget; }
 }

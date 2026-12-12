@@ -128,19 +128,9 @@ public class GamePanel extends JPanel {
             enemy.draw(g, enemy == activeTarget);
         }
 
-        // Draw laser shots
-        for (LaserShot laser : gameManager.getLaserShots()) {
-            laser.draw(g);
-        }
-
-        // Draw score popups
-        for (ScorePopup popup : gameManager.getScorePopups()) {
-            popup.draw(g);
-        }
-
-        // Draw explosion particles
-        for (Particle p : gameManager.getParticles()) {
-            p.draw(g);
+        // Draw all effects (lasers, score popups, particles) with one loop
+        for (Effect effect : gameManager.getEffects()) {
+            effect.draw(g);
         }
 
         // Reset translation for HUD (so HUD doesn't shake)

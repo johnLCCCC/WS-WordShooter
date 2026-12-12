@@ -13,6 +13,7 @@ public class GameFrame extends JFrame {
     private GamePanel gamePanel;
     private PausePanel pausePanel;
     private GameOverPanel gameOverPanel;
+    private SettingsPanel settingsPanel;
     private HighScoreManager highScoreManager;
     private SoundManager soundManager;
 
@@ -41,6 +42,7 @@ public class GameFrame extends JFrame {
         gamePanel = new GamePanel();
         pausePanel = new PausePanel();
         gameOverPanel = new GameOverPanel();
+        settingsPanel = new SettingsPanel();
 
         // Set game over callback
         gamePanel.setGameOverCallback(() -> showGameOver());
@@ -53,15 +55,22 @@ public class GameFrame extends JFrame {
         screens.add(gamePanel, "GAME");
         screens.add(pausePanel, "PAUSE");
         screens.add(gameOverPanel, "GAME_OVER");
+        screens.add(settingsPanel, "SETTINGS");
 
         // ===== MENU -> GAME =====
         menuPanel.getPlayButton().addActionListener(e -> {
             showGame();
         });
 
-        // ===== SETTINGS BUTTON (Menu) - placeholder =====
+        // ===== MENU -> SETTINGS =====
         menuPanel.getSettingsButton().addActionListener(e -> {
-            System.out.println("Settings clicked from menu");
+            settingsPanel.refreshVolume();
+            showCard("SETTINGS");
+        });
+
+        // ===== SETTINGS -> MENU =====
+        settingsPanel.getBackButton().addActionListener(e -> {
+            showCard("MENU");
         });
 
         // ===== PAUSE PANEL BUTTONS =====
@@ -101,22 +110,21 @@ public class GameFrame extends JFrame {
     }
 
     private void setupKeyBindings() {
-        // Use root pane's input map with WHEN_IN_FOCUSED_WINDOW
-        // so keys work regardless of which component has focus
-        JRootPane rootPane = getRootPane();
-        InputMap inputMap = rootPane.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
-        ActionMap actionMap = rootPane.getActionMap();
+        bindKey(KeyEvent.VK_ESCAPE, "togglePause", () -> handleEscape());  // ESC pauses or resumes
+        bindKey(KeyEvent.VK_ENTER,  "retryGame",   () -> handleEnter());   // ENTER retries after game over
+    }
 
-        // ESC - toggle pause in GAME, resume in PAUSE
-        inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "togglePause");
-        actionMap.put("togglePause", new AbstractAction() {
-            @Override public void actionPerformed(ActionEvent e) { handleEscape(); }
-        });
+    // Connects one key to one action
+    private void bindKey(int keyCode, String name, Runnable action) {
+        InputMap inputMap = getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+        ActionMap actionMap = getRootPane().getActionMap();
 
-        // ENTER - retry from GAME_OVER
-        inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "retryGame");
-        actionMap.put("retryGame", new AbstractAction() {
-            @Override public void actionPerformed(ActionEvent e) { handleEnter(); }
+        inputMap.put(KeyStroke.getKeyStroke(keyCode, 0), name);   // step 1: key -> name
+        actionMap.put(name, new AbstractAction() {                // step 2: name -> action
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                action.run();
+            }
         });
     }
 
@@ -125,6 +133,8 @@ public class GameFrame extends JFrame {
             pauseGame();
         } else if (isShowing("PAUSE")) {
             resumeGame();
+        } else if (isShowing("SETTINGS")) {
+            showCard("MENU");
         }
     }
 
@@ -161,6 +171,7 @@ public class GameFrame extends JFrame {
 
     private void showPause() {
         gamePanel.pauseGame();
+        pausePanel.refreshVolume();
         showCard("PAUSE");
         pausePanel.requestFocusInWindow();
     }
