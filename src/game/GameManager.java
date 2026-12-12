@@ -349,7 +349,7 @@ public class GameManager implements WaveManager.EnemySpawner {
         processKeystroke(lowest, c);
     }
 }
- 
+
     // Types one letter into the target. If that finishes the word, destroy the enemy.
     private void processKeystroke(Enemy target, char c) {
         // 1. Hit the enemy with the typed letter

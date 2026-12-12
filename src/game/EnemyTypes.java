@@ -124,13 +124,25 @@ public final class EnemyTypes {
 
         @Override
         protected void updateSway() {
-            swayOffset += SWAY_SPEED * swayDirection;
-            if (Math.abs(swayOffset) >= SWAY_AMPLITUDE) {
-                swayDirection *= -1;
-                swayOffset = Math.copySign(SWAY_AMPLITUDE, swayOffset);
+            // 1. Update how far we have swayed from the center
+            swayOffset = swayOffset + (SWAY_SPEED * swayDirection);
+
+            // 2. If we drifted too far right, clamp to the edge and reverse left
+            if (swayOffset >= SWAY_AMPLITUDE) {
+                swayOffset = SWAY_AMPLITUDE;
+                swayDirection = -1;
             }
-            // Move sideways
-            moveHorizontally(swayDirection * SWAY_SPEED);
+
+            // 3. If we drifted too far left, clamp to the edge and reverse right
+            if (swayOffset <= -SWAY_AMPLITUDE) {
+                swayOffset = -SWAY_AMPLITUDE;
+                swayDirection = 1;
+            }
+
+            // 4. Move the enemy sideways
+            double moveAmount = swayDirection * SWAY_SPEED;
+            moveHorizontally(moveAmount);
         }
+    
     }
 }

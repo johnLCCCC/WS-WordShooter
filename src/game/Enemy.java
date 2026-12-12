@@ -3,6 +3,7 @@ package game;
 import java.awt.*;
 
 public abstract class Enemy {
+    
     private String word;
     private double x, y;
     private int typed = 0;

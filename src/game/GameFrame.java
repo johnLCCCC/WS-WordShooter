@@ -110,22 +110,21 @@ public class GameFrame extends JFrame {
     }
 
     private void setupKeyBindings() {
-        // Use root pane's input map with WHEN_IN_FOCUSED_WINDOW
-        // so keys work regardless of which component has focus
-        JRootPane rootPane = getRootPane();
-        InputMap inputMap = rootPane.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
-        ActionMap actionMap = rootPane.getActionMap();
+        bindKey(KeyEvent.VK_ESCAPE, "togglePause", () -> handleEscape());  // ESC pauses or resumes
+        bindKey(KeyEvent.VK_ENTER,  "retryGame",   () -> handleEnter());   // ENTER retries after game over
+    }
 
-        // ESC - toggle pause in GAME, resume in PAUSE
-        inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "togglePause");
-        actionMap.put("togglePause", new AbstractAction() {
-            @Override public void actionPerformed(ActionEvent e) { handleEscape(); }
-        });
+    // Connects one key to one action
+    private void bindKey(int keyCode, String name, Runnable action) {
+        InputMap inputMap = getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+        ActionMap actionMap = getRootPane().getActionMap();
 
-        // ENTER - retry from GAME_OVER
-        inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "retryGame");
-        actionMap.put("retryGame", new AbstractAction() {
-            @Override public void actionPerformed(ActionEvent e) { handleEnter(); }
+        inputMap.put(KeyStroke.getKeyStroke(keyCode, 0), name);   // step 1: key -> name
+        actionMap.put(name, new AbstractAction() {                // step 2: name -> action
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                action.run();
+            }
         });
     }
 
