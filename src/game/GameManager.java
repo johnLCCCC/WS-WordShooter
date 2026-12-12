@@ -133,20 +133,26 @@ public class GameManager implements WaveManager.EnemySpawner {
             enemy.move();
         }
 
-        // Check enemies reaching bottom
-        List<Enemy> toRemove = new ArrayList<>();
-        for (Enemy enemy : enemies) {
-            if (enemy.getY() > GamePanel.HEIGHT) {
-                toRemove.add(enemy);
+        // Check if any enemies reached the bottom of the screen
+        for (int i = enemies.size() - 1; i >= 0; i--) {
+            Enemy current = enemies.get(i);
+
+            boolean reachedBottom = current.getY() > GamePanel.HEIGHT;
+            if (reachedBottom) {
+                enemies.remove(i);
                 loseLife();
             }
         }
-        enemies.removeAll(toRemove);
 
-        // If active target was removed (reached bottom), clear it
-        if (activeTarget != null && !enemies.contains(activeTarget)) {
-            activeTarget = null;
+        // Clear the active target if it is no longer on screen
+        if (activeTarget != null) {
+            boolean targetStillExists = enemies.contains(activeTarget);
+
+            if (!targetStillExists) {
+                activeTarget = null;
+            }
         }
+
     }
 
     // Screen shake helper
@@ -302,55 +308,89 @@ public class GameManager implements WaveManager.EnemySpawner {
     }
 
     public void onKeyTyped(char c) {
-        if (paused || gameOver) return;
+        if (paused || gameOver) {
+            return;
+        }
 
-        // Already typing a word? Stay locked on it.
-        if (activeTarget != null && !activeTarget.isDestroyed() && activeTarget.getTypedCount() > 0) {
+        // 1. Check if we are already locked onto an enemy
+        boolean hasActiveTarget = activeTarget != null 
+                            && !activeTarget.isDestroyed() 
+                            && activeTarget.getTypedCount() > 0;
+
+        if (hasActiveTarget) {
             if (matchesNextChar(activeTarget, c)) {
                 processKeystroke(activeTarget, c);
             } else {
-                activeTarget.triggerFlash(false); // wrong key - red flash on target
+                activeTarget.triggerFlash(false); // Wrong key: flash red
             }
             return;
         }
 
-        // No locked target: pick the lowest enemy (closest to bottom) whose next letter matches
+        // 2. If not locked on, find the lowest matching enemy
         Enemy lowest = null;
-        for (Enemy e : enemies) {
-            if (!e.isDestroyed() && matchesNextChar(e, c) && (lowest == null || e.getY() > lowest.getY())) {
-                lowest = e;
-            }
-        }
-        if (lowest == null) return;   // no enemy matches - ignore the key
 
+        for (int i = 0; i < enemies.size(); i++) {
+            Enemy current = enemies.get(i);
+
+            // Skip destroyed enemies or ones that don't start with the typed letter
+            if (current.isDestroyed() || !matchesNextChar(current, c)) {
+                continue;
+            }
+
+            // Keep track of the enemy closest to the bottom (highest Y value)
+            if (lowest == null || current.getY() > lowest.getY()) {
+                lowest = current;
+            }
+    }
+
+    // 3. Lock onto the enemy and process the hit (if we found one)
+    if (lowest != null) {
         activeTarget = lowest;
         processKeystroke(lowest, c);
     }
-
+}
+ 
     // Types one letter into the target. If that finishes the word, destroy the enemy.
     private void processKeystroke(Enemy target, char c) {
+        // 1. Hit the enemy with the typed letter
         target.type(c);
         fireLaser();
-        if (!target.isDestroyed()) return;
 
-        // Each enemy type can give a different bonus (polymorphism)
-        int points = target.getWord().length() * target.getScorePerLetter() + target.getBonusPoints();
-        score += points;
-
-        // Score popup and explosion particles at the enemy position
-        int centerX = getEnemyCenterX(target);
-        effects.add(new ScorePopup(centerX, target.getY(), points));
-        for (int i = 0; i < target.getParticleCount(); i++) {
-            effects.add(new Particle(centerX, target.getY(), target.getColor()));
+        // 2. If the enemy is still alive, stop here
+        if (!target.isDestroyed()) {
+            return;
         }
 
+        // 3. Calculate and add the points
+        int wordLength = target.getWord().length();
+        int letterPoints = wordLength * target.getScorePerLetter();
+        int totalPoints = letterPoints + target.getBonusPoints();
+        score = score + totalPoints;
+
+        // 4. Create the score popup and explosion particles
+        int centerX = getEnemyCenterX(target);
+        int enemyY = target.getY();
+
+        ScorePopup popup = new ScorePopup(centerX, enemyY, totalPoints);
+        effects.add(popup);
+
+        int particleCount = target.getParticleCount();
+        for (int i = 0; i < particleCount; i++) {
+            Particle p = new Particle(centerX, enemyY, target.getColor());
+            effects.add(p);
+        }
+
+        // 5. Play sound, remove the enemy, and shake the screen
         SoundManager.getInstance().playEnemyDestroy();
         enemies.remove(target);
+
         if (activeTarget == target) {
             activeTarget = null;
         }
+
         triggerScreenShake();
     }
+
 
     private void loseLife() {
         lives--;
